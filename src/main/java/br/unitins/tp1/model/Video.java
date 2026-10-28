@@ -1,0 +1,20 @@
+
+package br.unitins.tp1.model;
+
+import jakarta.persistence.Entity;
+import jakarta.validation.constraints.NotBlank;
+
+@Entity
+public class Video extends Publicidade {
+
+    @NotBlank
+    private String url;
+
+    public String getUrl() {
+        return url;
+    }
+
+    public void setUrl(String url) {
+        this.url = url;
+    }
+}
