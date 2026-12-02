@@ -11,6 +11,7 @@ public interface AnuncioService {
     List<Anuncio> findAll(String titulo, StatusAnuncio status, Long jogoId, Long categoriaId);
 
     Anuncio findById(Long id);
+    Anuncio findAtivoById(Long id);
 
     Anuncio create(AnuncioDTO dto);
 

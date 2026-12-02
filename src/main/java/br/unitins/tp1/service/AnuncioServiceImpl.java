@@ -48,6 +48,15 @@ public class AnuncioServiceImpl implements AnuncioService {
     }
 
     @Override
+    public Anuncio findAtivoById(Long id) {
+        Anuncio anuncio = findById(id);
+        if (anuncio.getStatus() != StatusAnuncio.ATIVO) {
+            throw new NotFoundException("Anúncio não encontrado.");
+        }
+        return anuncio;
+    }
+
+    @Override
     @Transactional
     public Anuncio create(AnuncioDTO dto) {
         validarTipo(dto);
