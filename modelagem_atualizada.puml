@@ -8,6 +8,8 @@ class Usuario {
     - id: Long
     - nome: String
     - email: String
+    - apelido: String [0..1]
+    - telefone: String [0..1]
     - senha: String
     - status: StatusUsuario
     - dataCadastro: LocalDateTime

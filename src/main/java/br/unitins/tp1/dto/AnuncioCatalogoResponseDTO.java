@@ -22,12 +22,13 @@ public record AnuncioCatalogoResponseDTO(
 
     public static AnuncioCatalogoResponseDTO fromEntity(Anuncio entidade) {
         AnuncioResponseDTO anuncio = AnuncioResponseDTO.fromEntity(entidade);
+        String apelido = entidade.getVendedor() == null ? null : entidade.getVendedor().getApelido();
         return new AnuncioCatalogoResponseDTO(
                 anuncio.id(),
                 anuncio.titulo(),
                 anuncio.descricao(),
                 anuncio.preco(),
-                anuncio.vendedorNome(),
+                apelido == null ? anuncio.vendedorNome() : apelido,
                 anuncio.jogoId(),
                 anuncio.jogoNome(),
                 anuncio.categoriaId(),

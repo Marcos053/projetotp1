@@ -14,6 +14,34 @@ You can run your application in dev mode that enables live coding using:
 
 > **_NOTE:_**  Quarkus now ships with a Dev UI, which is available in dev mode only at <http://localhost:8080/q/dev/>.
 
+## Contas do marketplace
+
+| Método e rota | Dados enviados | Acesso |
+| --- | --- | --- |
+| POST /conta/cadastro/simples | nome, email, senha | Público |
+| POST /conta/cadastro/completo | nome, email, senha, apelido, telefone | Público |
+| POST /conta/login | email, senha | Público |
+| GET /conta/perfil | | JWT |
+| PUT /conta/perfil | nome, apelido e telefone do perfil completo | JWT |
+| PUT /conta/senha | senhaAtual, novaSenha | JWT |
+
+O cadastro público cria um comprador. O nome continua obrigatório nos dois fluxos.
+No perfil, apelido e telefone são opcionais. Para preenchê-los após o cadastro
+simples, envie os dois campos junto com o nome no PUT. O telefone aceita de 8 a 15
+dígitos e um sinal de mais inicial, por exemplo, +5563999991234.
+
+Após o login, envie o valor no cabeçalho `Authorization: Bearer <token>`.
+O JWT dura 15 minutos na configuração padrão. O CRUD **/usuarios**
+exige o papel **ADMINISTRADOR**. Para criar a primeira conta administradora,
+defina **MARKETPLACE_ADMIN_EMAIL** e **MARKETPLACE_ADMIN_PASSWORD** no ambiente
+antes de iniciar o Quarkus. As variáveis são usadas para criar a conta inicial.
+
+O Quarkus gera as chaves JWT em desenvolvimento e nos testes. Para executar
+o pacote em produção, configure **SMALLRYE_JWT_SIGN_KEY_LOCATION** e
+**MP_JWT_VERIFY_PUBLICKEY_LOCATION** com os caminhos das suas chaves.
+O perfil de desenvolvimento recria o esquema do PostgreSQL. Use um banco
+dedicado à demonstração.
+
 ## Packaging and running the application
 
 The application can be packaged using:

@@ -11,13 +11,26 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Version;
 
 @Entity
+@Table(uniqueConstraints = @UniqueConstraint(name = "uk_usuario_email", columnNames = "email"))
 public class Usuario extends DefaultEntity {
 
     private String nome;
     private String email;
     private String senha;
+
+    @Column(length = 40)
+    private String apelido;
+
+    @Column(length = 16)
+    private String telefone;
+
+    @Version
+    private long versao;
 
     @Enumerated(EnumType.STRING)
     private StatusUsuario status;
@@ -57,6 +70,22 @@ public class Usuario extends DefaultEntity {
 
     public void setSenha(String senha) {
         this.senha = senha;
+    }
+
+    public String getApelido() {
+        return apelido;
+    }
+
+    public void setApelido(String apelido) {
+        this.apelido = apelido;
+    }
+
+    public String getTelefone() {
+        return telefone;
+    }
+
+    public void setTelefone(String telefone) {
+        this.telefone = telefone;
     }
 
     public StatusUsuario getStatus() {
