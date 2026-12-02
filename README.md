@@ -31,16 +31,27 @@ simples, envie os dois campos junto com o nome no PUT. O telefone aceita de 8 a 
 dígitos e um sinal de mais inicial, por exemplo, +5563999991234.
 
 Após o login, envie o valor no cabeçalho `Authorization: Bearer <token>`.
-O JWT dura 15 minutos na configuração padrão. O CRUD **/usuarios**
-exige o papel **ADMINISTRADOR**. Para criar a primeira conta administradora,
-defina **MARKETPLACE_ADMIN_EMAIL** e **MARKETPLACE_ADMIN_PASSWORD** no ambiente
-antes de iniciar o Quarkus. As variáveis são usadas para criar a conta inicial.
+O JWT dura 15 minutos na configuração padrão. Para criar a primeira conta
+administradora, defina **MARKETPLACE_ADMIN_EMAIL** e **MARKETPLACE_ADMIN_PASSWORD**
+no ambiente antes de iniciar o Quarkus.
 
 O Quarkus gera as chaves JWT em desenvolvimento e nos testes. Para executar
 o pacote em produção, configure **SMALLRYE_JWT_SIGN_KEY_LOCATION** e
 **MP_JWT_VERIFY_PUBLICKEY_LOCATION** com os caminhos das suas chaves.
 O perfil de desenvolvimento recria o esquema do PostgreSQL. Use um banco
 dedicado à demonstração.
+
+## CRUDs administrativos
+
+Os CRUDs de anúncios, categorias, imagens, jogos, listas de desejos, redes sociais,
+usuários e vídeos exigem um JWT com o papel **ADMINISTRADOR**. A API retorna
+`401` quando falta um token válido e `403` quando o usuário tem outro papel.
+A vitrine pública está disponível em `/catalogo/anuncios` e `/catalogo/anuncios/{id}`.
+
+O filtro do CRUD registra o recurso, a operação, o método HTTP, o ID do registro
+quando disponível, o ID do usuário autenticado e o status HTTP. Ele também cobre
+os bloqueios por falta de token ou papel insuficiente após o roteamento. O log
+omite os dados do corpo, os parâmetros de consulta e os cabeçalhos.
 
 ## Packaging and running the application
 

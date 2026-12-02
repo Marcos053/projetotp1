@@ -10,7 +10,7 @@ import static org.mockito.Mockito.when;
 import br.unitins.tp1.service.VideoService;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
-import static io.restassured.RestAssured.given;
+import static br.unitins.tp1.resource.CrudTestRequests.comoAdministrador;
 
 @QuarkusTest
 class VideoResourceTest {
@@ -22,7 +22,7 @@ class VideoResourceTest {
     void deveListarVideos() {
         when(service.findAll()).thenReturn(List.of());
 
-        given()
+        comoAdministrador()
             .when()
                 .get("/videos")
             .then()
@@ -33,7 +33,7 @@ class VideoResourceTest {
 
     @Test
     void deveExcluirVideo() {
-        given()
+        comoAdministrador()
             .when()
                 .delete("/videos/1")
             .then()

@@ -10,7 +10,7 @@ import static org.mockito.Mockito.when;
 import br.unitins.tp1.service.ListaDesejosService;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
-import static io.restassured.RestAssured.given;
+import static br.unitins.tp1.resource.CrudTestRequests.comoAdministrador;
 
 @QuarkusTest
 class ListaDesejosResourceTest {
@@ -22,7 +22,7 @@ class ListaDesejosResourceTest {
     void deveListarListasDeDesejos() {
         when(service.findAll()).thenReturn(List.of());
 
-        given()
+        comoAdministrador()
             .when().get("/listas-desejos")
             .then().statusCode(200);
 
@@ -31,7 +31,7 @@ class ListaDesejosResourceTest {
 
     @Test
     void deveExcluirListaDeDesejos() {
-        given()
+        comoAdministrador()
             .when().delete("/listas-desejos/1")
             .then().statusCode(204);
 

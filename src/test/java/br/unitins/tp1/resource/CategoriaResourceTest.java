@@ -10,7 +10,7 @@ import static org.mockito.Mockito.when;
 import br.unitins.tp1.service.CategoriaService;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
-import static io.restassured.RestAssured.given;
+import static br.unitins.tp1.resource.CrudTestRequests.comoAdministrador;
 
 @QuarkusTest
 class CategoriaResourceTest {
@@ -22,7 +22,7 @@ class CategoriaResourceTest {
     void deveListarCategorias() {
         when(service.findAll()).thenReturn(List.of());
 
-        given()
+        comoAdministrador()
             .when()
                 .get("/categorias")
             .then()
@@ -33,7 +33,7 @@ class CategoriaResourceTest {
 
     @Test
     void deveExcluirCategoria() {
-        given()
+        comoAdministrador()
             .when()
                 .delete("/categorias/1")
             .then()

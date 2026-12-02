@@ -8,6 +8,7 @@ import br.unitins.tp1.dto.AnuncioDTO;
 import br.unitins.tp1.dto.AnuncioResponseDTO;
 import br.unitins.tp1.model.StatusAnuncio;
 import br.unitins.tp1.service.AnuncioService;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
@@ -23,6 +24,8 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 @Path("/anuncios")
+@RolesAllowed("ADMINISTRADOR")
+@AuditarCrud
 @Tag(name = "Anúncios")
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)

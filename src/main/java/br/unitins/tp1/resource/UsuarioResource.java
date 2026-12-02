@@ -24,6 +24,7 @@ import jakarta.ws.rs.core.Response;
 @Path("/usuarios")
 @Tag(name = "Usuários")
 @RolesAllowed("ADMINISTRADOR")
+@AuditarCrud
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 public class UsuarioResource {

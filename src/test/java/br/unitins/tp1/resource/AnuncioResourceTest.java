@@ -10,7 +10,7 @@ import static org.mockito.Mockito.when;
 import br.unitins.tp1.service.AnuncioService;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
-import static io.restassured.RestAssured.given;
+import static br.unitins.tp1.resource.CrudTestRequests.comoAdministrador;
 import jakarta.ws.rs.NotFoundException;
 
 @QuarkusTest
@@ -24,7 +24,7 @@ class AnuncioResourceTest {
         when(service.findAll(null, null, null, null))
                 .thenReturn(List.of());
 
-        given()
+        comoAdministrador()
             .when()
                 .get("/anuncios")
             .then()
@@ -38,7 +38,7 @@ class AnuncioResourceTest {
         when(service.findByTitulo("LoL"))
                 .thenReturn(List.of());
 
-        given()
+        comoAdministrador()
             .queryParam("titulo", "LoL")
             .when()
                 .get("/anuncios/search")
@@ -50,7 +50,7 @@ class AnuncioResourceTest {
 
     @Test
     void deveExcluirAnuncio() {
-        given()
+        comoAdministrador()
             .when()
                 .delete("/anuncios/1")
             .then()
@@ -64,7 +64,7 @@ class AnuncioResourceTest {
         when(service.findById(999L))
                 .thenThrow(new NotFoundException());
 
-        given()
+        comoAdministrador()
             .when()
                 .get("/anuncios/999")
             .then()
