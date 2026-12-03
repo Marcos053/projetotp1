@@ -2,6 +2,7 @@ package br.unitins.tp1.resource;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
@@ -10,6 +11,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -56,6 +58,35 @@ class ContaResourceTest {
                 .body("nome", is("Marcos"))
                 .body("apelido", is("MarcosGamer"))
                 .body("telefone", is("+5563999991234"));
+    }
+
+    @Test
+    void cadastroCompletoPodeHabilitarVendedorSemRemoverComprador() {
+        simularGravacao();
+
+        given().contentType(ContentType.JSON)
+                .body(Map.of("nome", "Marcos", "email", "cliente@example.test", "senha", "senha-de-teste",
+                        "apelido", "MarcosGamer", "telefone", "+5563999991234", "vendedor", true))
+        .when().post("/conta/cadastro/completo")
+        .then().statusCode(201)
+                .body("papeis", containsInAnyOrder("COMPRADOR", "VENDEDOR"));
+    }
+
+    @Test
+    void compradorPodeHabilitarVendedorAoCompletarPerfil() {
+        simularUsuario(Perfil.COMPRADOR);
+        String token = login("senha-de-teste");
+
+        given().auth().oauth2(token).contentType(ContentType.JSON)
+                .body(Map.of("nome", "Marcos", "vendedor", true))
+        .when().put("/conta/perfil")
+        .then().statusCode(400);
+
+        given().auth().oauth2(token).contentType(ContentType.JSON)
+                .body(Map.of("nome", "Marcos", "apelido", "MarcosGamer", "telefone", "63999991234", "vendedor", true))
+        .when().put("/conta/perfil")
+        .then().statusCode(200)
+                .body("papeis", containsInAnyOrder("COMPRADOR", "VENDEDOR"));
     }
 
     @Test
@@ -147,7 +178,7 @@ class ContaResourceTest {
         usuario.setEmail("cliente@example.test");
         usuario.setSenha("senha-de-teste");
         usuario.setStatus(StatusUsuario.ATIVO);
-        usuario.setPapeis(Set.of(papel));
+        usuario.setPapeis(new HashSet<>(Set.of(papel)));
         when(repository.findById(42L)).thenReturn(usuario);
         when(repository.findByEmail("cliente@example.test")).thenReturn(Optional.of(usuario));
         return usuario;

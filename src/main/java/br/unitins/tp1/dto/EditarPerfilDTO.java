@@ -7,5 +7,6 @@ import jakarta.validation.constraints.Size;
 public record EditarPerfilDTO(
         @NotBlank @Size(max = 200) String nome,
         @Pattern(regexp = "(?s).*\\S.*") @Size(max = 40) String apelido,
-        @Pattern(regexp = "\\+?[0-9]{8,15}") String telefone) {
+        @Pattern(regexp = "\\+?[0-9]{8,15}") String telefone,
+        Boolean vendedor) {
 }

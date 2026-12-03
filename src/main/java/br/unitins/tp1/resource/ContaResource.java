@@ -2,7 +2,6 @@ package br.unitins.tp1.resource;
 
 import java.net.URI;
 
-import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import br.unitins.tp1.dto.AlterarSenhaDTO;
@@ -18,7 +17,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
-import jakarta.ws.rs.NotAuthorizedException;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
@@ -36,7 +34,7 @@ public class ContaResource {
     UsuarioService service;
 
     @Inject
-    JsonWebToken jwt;
+    IdentidadeJwt identidade;
 
     @POST
     @Path("/cadastro/simples")
@@ -62,30 +60,22 @@ public class ContaResource {
     @Path("/perfil")
     @Authenticated
     public PerfilResponseDTO perfil() {
-        return service.consultarPerfil(usuarioLogado());
+        return service.consultarPerfil(identidade.usuarioId());
     }
 
     @PUT
     @Path("/perfil")
     @Authenticated
     public PerfilResponseDTO editarPerfil(@NotNull @Valid EditarPerfilDTO dto) {
-        return service.editarPerfil(usuarioLogado(), dto);
+        return service.editarPerfil(identidade.usuarioId(), dto);
     }
 
     @PUT
     @Path("/senha")
     @Authenticated
     public Response alterarSenha(@NotNull @Valid AlterarSenhaDTO dto) {
-        service.alterarSenha(usuarioLogado(), dto);
+        service.alterarSenha(identidade.usuarioId(), dto);
         return Response.noContent().build();
-    }
-
-    private Long usuarioLogado() {
-        try {
-            return Long.valueOf(jwt.getSubject());
-        } catch (NumberFormatException e) {
-            throw new NotAuthorizedException("Bearer");
-        }
     }
 
     private static Response contaCriada(PerfilResponseDTO conta) {

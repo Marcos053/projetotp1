@@ -33,6 +33,7 @@ public class CategoriaResource {
     CategoriaService service;
 
     @GET
+    @RolesAllowed({ "VENDEDOR", "ADMINISTRADOR" })
     public Response listar() {
 
         return Response.ok(
@@ -45,6 +46,7 @@ public class CategoriaResource {
 
     @GET
     @Path("/{id}")
+    @RolesAllowed({ "VENDEDOR", "ADMINISTRADOR" })
     public Response buscarPorId(@PathParam("id") Long id) {
 
         return Response.ok(

@@ -12,12 +12,16 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Inheritance;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.Version;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 @Inheritance(strategy = jakarta.persistence.InheritanceType.JOINED)
 @Entity
 public abstract class Anuncio extends DefaultEntity {
+
+    @Version
+    private long versao;
 
     @NotBlank
     private String titulo;

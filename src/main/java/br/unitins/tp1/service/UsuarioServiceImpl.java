@@ -102,13 +102,14 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     @Transactional
     public PerfilResponseDTO cadastrar(CadastroSimplesDTO dto) {
-        return cadastrarComprador(dto.nome(), dto.email(), dto.senha(), null, null);
+        return cadastrarComprador(dto.nome(), dto.email(), dto.senha(), null, null, false);
     }
 
     @Override
     @Transactional
     public PerfilResponseDTO cadastrar(CadastroCompletoDTO dto) {
-        return cadastrarComprador(dto.nome(), dto.email(), dto.senha(), dto.apelido().strip(), dto.telefone());
+        return cadastrarComprador(dto.nome(), dto.email(), dto.senha(), dto.apelido().strip(), dto.telefone(),
+                Boolean.TRUE.equals(dto.vendedor()));
     }
 
     @Override
@@ -143,6 +144,12 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Transactional
     public PerfilResponseDTO editarPerfil(Long id, EditarPerfilDTO dto) {
         Usuario usuario = buscarContaAtiva(id);
+        if (Boolean.TRUE.equals(dto.vendedor())) {
+            if (dto.apelido() == null || dto.apelido().isBlank() || dto.telefone() == null) {
+                throw new BadRequestException("Preencha o apelido e o telefone para habilitar o perfil de vendedor.");
+            }
+            usuario.getPapeis().add(Perfil.VENDEDOR);
+        }
         usuario.setNome(dto.nome().strip());
         usuario.setApelido(dto.apelido() == null ? null : dto.apelido().strip());
         usuario.setTelefone(dto.telefone());
@@ -179,7 +186,7 @@ public class UsuarioServiceImpl implements UsuarioService {
         }
 
         UsuarioDTO dto = new UsuarioDTO("Administrador", email, adminPassword.orElseThrow(),
-                StatusUsuario.ATIVO, Set.of(Perfil.ADMINISTRADOR));
+                StatusUsuario.ATIVO, Set.of(Perfil.ADMINISTRADOR, Perfil.COMPRADOR));
         if (!validator.validate(dto).isEmpty()) {
             throw new IllegalStateException("E-mail ou senha do administrador inicial inválidos.");
         }
@@ -187,8 +194,10 @@ public class UsuarioServiceImpl implements UsuarioService {
         LOG.info("Administrador inicial criado.");
     }
 
-    private PerfilResponseDTO cadastrarComprador(String nome, String email, String senha, String apelido, String telefone) {
-        UsuarioDTO dto = new UsuarioDTO(nome, email, senha, StatusUsuario.ATIVO, Set.of(Perfil.COMPRADOR));
+    private PerfilResponseDTO cadastrarComprador(
+            String nome, String email, String senha, String apelido, String telefone, boolean vendedor) {
+        Set<Perfil> papeis = vendedor ? Set.of(Perfil.COMPRADOR, Perfil.VENDEDOR) : Set.of(Perfil.COMPRADOR);
+        UsuarioDTO dto = new UsuarioDTO(nome, email, senha, StatusUsuario.ATIVO, papeis);
         return PerfilResponseDTO.fromEntity(criarUsuario(dto, apelido, telefone));
     }
 

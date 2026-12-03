@@ -26,9 +26,13 @@ You can run your application in dev mode that enables live coding using:
 | PUT /conta/senha | senhaAtual, novaSenha | JWT |
 
 O cadastro público cria um comprador. O nome continua obrigatório nos dois fluxos.
+Envie `"vendedor": true` no cadastro completo para acumular os papéis de comprador
+e vendedor. Validamos apelido e telefone para habilitar o perfil de vendedor.
 No perfil, apelido e telefone são opcionais. Para preenchê-los após o cadastro
 simples, envie os dois campos junto com o nome no PUT. O telefone aceita de 8 a 15
-dígitos e um sinal de mais inicial, por exemplo, +5563999991234.
+dígitos e um sinal de mais inicial, por exemplo, +5563999991234. O mesmo PUT
+aceita `"vendedor": true` com esses dados. Faça login novamente após alterar o
+perfil para receber um token com os papéis atualizados.
 
 Após o login, envie o valor no cabeçalho `Authorization: Bearer <token>`.
 O JWT dura 15 minutos na configuração padrão. Para criar a primeira conta
@@ -41,12 +45,26 @@ o pacote em produção, configure **SMALLRYE_JWT_SIGN_KEY_LOCATION** e
 O perfil de desenvolvimento recria o esquema do PostgreSQL. Use um banco
 dedicado à demonstração.
 
-## CRUDs administrativos
+## Publicação, moderação e auditoria
 
-Os CRUDs de anúncios, categorias, imagens, jogos, listas de desejos, redes sociais,
-usuários e vídeos exigem um JWT com o papel **ADMINISTRADOR**. A API retorna
-`401` quando falta um token válido e `403` quando o usuário tem outro papel.
+Os CRUDs de imagens, listas de desejos, redes sociais, usuários e vídeos exigem
+um JWT com o papel **ADMINISTRADOR**. Vendedores também podem consultar jogos e
+categorias para preencher o anúncio. As alterações nesses cadastros ficam com
+o administrador.
 A vitrine pública está disponível em `/catalogo/anuncios` e `/catalogo/anuncios/{id}`.
+Os anúncios representam ofertas de serviços ou produtos digitais.
+
+| Rota | Regra |
+| --- | --- |
+| `POST /anuncios` | Vendedor ou administrador publica em seu próprio nome. O anúncio já entra ativo na vitrine. |
+| `GET /anuncios`, `GET /anuncios/search`, `GET /anuncios/{id}` | Vendedor consulta os seus anúncios. Administrador pode consultar todos os anúncios disponíveis para gerenciamento. |
+| `PUT /anuncios/{id}`, `DELETE /anuncios/{id}` | Vendedor gerencia os seus anúncios. Administrador pode gerenciar anúncios de qualquer vendedor. |
+| `PATCH /anuncios/{id}/desativar` | Vendedor desativa um anúncio próprio. Administrador pode desativar anúncios de qualquer vendedor. |
+| `PATCH /anuncios/{id}/status` | Administrador modera com `{"status":"SUSPENSO"}`, `INATIVO` ou `ATIVO`. |
+
+O vendedor do anúncio é identificado pelo JWT. Quando um administrador publica,
+a conta recebe também o papel **VENDEDOR**. A exclusão retira o anúncio das
+consultas e preserva o registro que outros dados podem referenciar.
 
 O filtro do CRUD registra o recurso, a operação, o método HTTP, o ID do registro
 quando disponível, o ID do usuário autenticado e o status HTTP. Ele também cobre

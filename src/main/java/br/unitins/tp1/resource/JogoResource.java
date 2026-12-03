@@ -33,6 +33,7 @@ public class JogoResource {
     JogoService service;
 
     @GET
+    @RolesAllowed({ "VENDEDOR", "ADMINISTRADOR" })
     public Response listar() {
         return Response.ok(
                 service.findAll()
@@ -44,6 +45,7 @@ public class JogoResource {
 
     @GET
     @Path("/{id}")
+    @RolesAllowed({ "VENDEDOR", "ADMINISTRADOR" })
     public Response buscarPorId(@PathParam("id") Long id) {
         return Response.ok(
                 JogoResponseDTO.fromEntity(service.findById(id))

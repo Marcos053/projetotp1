@@ -17,7 +17,7 @@ import java.util.logging.Logger;
 import org.jboss.logmanager.ExtLogRecord;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import br.unitins.tp1.dto.CategoriaDTO;
 import br.unitins.tp1.model.Categoria;
@@ -34,15 +34,15 @@ class CrudSegurancaTest {
     CategoriaService categorias;
 
     @ParameterizedTest
-    @ValueSource(strings = {
-        "/anuncios", "/categorias", "/imagens", "/jogos",
-        "/listas-desejos", "/redes-sociais", "/usuarios", "/videos"
+    @CsvSource({
+        "/anuncios,400", "/categorias,403", "/imagens,403", "/jogos,403",
+        "/listas-desejos,403", "/redes-sociais,403", "/usuarios,403", "/videos,403"
     })
-    void crudExigeJwtDeAdministrador(String rota) {
+    void crudAplicaOsPapeisConfigurados(String rota, int statusPostVendedor) {
         given().get(rota).then().statusCode(401);
         given().auth().oauth2(token("COMPRADOR")).get(rota).then().statusCode(403);
         given().auth().oauth2(token("VENDEDOR")).contentType(ContentType.JSON).body("{}")
-                .post(rota).then().statusCode(403);
+                .post(rota).then().statusCode(statusPostVendedor);
     }
 
     @Test

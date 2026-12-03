@@ -79,7 +79,7 @@ class CatalogoResourceTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = StatusAnuncio.class, names = {"INATIVO", "SUSPENSO"})
+    @EnumSource(value = StatusAnuncio.class, names = {"INATIVO", "SUSPENSO", "EXCLUIDO"})
     void ocultaAnuncioIndisponivel(StatusAnuncio status) {
         var anuncio = new AnuncioProdutoDigital();
         anuncio.setStatus(status);

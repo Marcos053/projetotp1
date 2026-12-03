@@ -96,6 +96,7 @@ enum StatusAnuncio {
     ATIVO
     INATIVO
     SUSPENSO
+    EXCLUIDO
 }
 
 

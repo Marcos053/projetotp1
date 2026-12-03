@@ -10,5 +10,6 @@ public record CadastroCompletoDTO(
         @NotBlank @Email @Size(max = 254) String email,
         @NotBlank @Size(min = 8, max = 72) String senha,
         @NotBlank @Size(max = 40) String apelido,
-        @NotBlank @Pattern(regexp = "\\+?[0-9]{8,15}") String telefone) {
+        @NotBlank @Pattern(regexp = "\\+?[0-9]{8,15}") String telefone,
+        Boolean vendedor) {
 }

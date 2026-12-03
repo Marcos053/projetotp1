@@ -1,6 +1,8 @@
 package br.unitins.tp1.repository;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import br.unitins.tp1.model.Anuncio;
 import br.unitins.tp1.model.StatusAnuncio;
@@ -12,13 +14,18 @@ public class AnuncioRepository implements PanacheRepository<Anuncio> {
 
     public List<Anuncio> findByFiltros(String titulo, StatusAnuncio status,
             Long jogoId, Long categoriaId) {
+        return findByFiltros(titulo, status, jogoId, categoriaId, null);
+    }
 
-        StringBuilder query = new StringBuilder("1 = 1");
-        java.util.List<Object> params = new java.util.ArrayList<>();
+    public List<Anuncio> findByFiltros(String titulo, StatusAnuncio status,
+            Long jogoId, Long categoriaId, Long vendedorId) {
+        StringBuilder query = new StringBuilder("status <> ?1");
+        List<Object> params = new ArrayList<>();
+        params.add(StatusAnuncio.EXCLUIDO);
 
         if (titulo != null && !titulo.isBlank()) {
             query.append(" and lower(titulo) like ?").append(params.size() + 1);
-            params.add("%" + titulo.toLowerCase() + "%");
+            params.add("%" + titulo.toLowerCase(Locale.ROOT) + "%");
         }
 
         if (status != null) {
@@ -36,12 +43,11 @@ public class AnuncioRepository implements PanacheRepository<Anuncio> {
             params.add(categoriaId);
         }
 
+        if (vendedorId != null) {
+            query.append(" and vendedor.id = ?").append(params.size() + 1);
+            params.add(vendedorId);
+        }
+
         return find(query.toString(), params.toArray()).list();
     }
-
-    public List<Anuncio> findByTitulo(String titulo) {
-        
-        return find("lower(titulo) like ?1", "%" + titulo.toLowerCase() + "%").list();
-
-    }  
 }
