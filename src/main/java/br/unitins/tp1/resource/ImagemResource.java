@@ -8,6 +8,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import br.unitins.tp1.dto.ImagemDTO;
 import br.unitins.tp1.dto.ImagemResponseDTO;
 import br.unitins.tp1.service.ImagemService;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
@@ -22,6 +23,8 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 @Path("/imagens")
+@RolesAllowed("ADMINISTRADOR")
+@AuditarCrud
 @Tag(name = "Imagens")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)

@@ -10,7 +10,7 @@ import static org.mockito.Mockito.when;
 import br.unitins.tp1.service.AnuncioService;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
-import static io.restassured.RestAssured.given;
+import static br.unitins.tp1.resource.CrudTestRequests.comoAdministrador;
 import jakarta.ws.rs.NotFoundException;
 
 @QuarkusTest
@@ -21,55 +21,55 @@ class AnuncioResourceTest {
 
     @Test
     void deveListarAnuncios() {
-        when(service.findAll(null, null, null, null))
+        when(service.findGerenciaveis(17L, null, null, null, null))
                 .thenReturn(List.of());
 
-        given()
+        comoAdministrador()
             .when()
                 .get("/anuncios")
             .then()
                 .statusCode(200);
 
-        verify(service).findAll(null, null, null, null);
+        verify(service).findGerenciaveis(17L, null, null, null, null);
     }
 
     @Test
     void deveBuscarAnunciosPorTitulo() {
-        when(service.findByTitulo("LoL"))
+        when(service.findGerenciaveis(17L, "LoL", null, null, null))
                 .thenReturn(List.of());
 
-        given()
+        comoAdministrador()
             .queryParam("titulo", "LoL")
             .when()
                 .get("/anuncios/search")
             .then()
                 .statusCode(200);
 
-        verify(service).findByTitulo("LoL");
+        verify(service).findGerenciaveis(17L, "LoL", null, null, null);
     }
 
     @Test
     void deveExcluirAnuncio() {
-        given()
+        comoAdministrador()
             .when()
                 .delete("/anuncios/1")
             .then()
                 .statusCode(204);
 
-        verify(service).delete(1L);
+        verify(service).delete(17L, 1L);
     }
 
     @Test
     void deveRetornarErroAoBuscarAnuncioInexistente() {
-        when(service.findById(999L))
+        when(service.findGerenciavel(17L, 999L))
                 .thenThrow(new NotFoundException());
 
-        given()
+        comoAdministrador()
             .when()
                 .get("/anuncios/999")
             .then()
                 .statusCode(404);
 
-        verify(service).findById(999L);
+        verify(service).findGerenciavel(17L, 999L);
     }
 }

@@ -1,6 +1,9 @@
 
 package br.unitins.tp1.resource;
 
+import static br.unitins.tp1.resource.CrudTestRequests.comoAdministrador;
+import static br.unitins.tp1.resource.CrudTestRequests.token;
+
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -22,7 +25,7 @@ class UsuarioResourceTest {
     void deveListarUsuarios() {
         when(service.findAll()).thenReturn(List.of());
 
-        given()
+        comoAdministrador()
             .when()
                 .get("/usuarios")
             .then()
@@ -33,7 +36,7 @@ class UsuarioResourceTest {
 
     @Test
     void deveExcluirUsuario() {
-        given()
+        comoAdministrador()
             .when()
                 .delete("/usuarios/1")
             .then()
@@ -41,4 +44,15 @@ class UsuarioResourceTest {
 
         verify(service).delete(1L);
     }
+
+    @Test
+    void bloqueiaCrudDeUsuarioSemToken() {
+        given().get("/usuarios").then().statusCode(401);
+    }
+
+    @Test
+    void bloqueiaCrudDeUsuarioParaComprador() {
+        given().auth().oauth2(token("COMPRADOR")).get("/usuarios").then().statusCode(403);
+    }
+
 }

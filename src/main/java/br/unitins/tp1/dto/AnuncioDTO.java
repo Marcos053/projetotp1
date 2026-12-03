@@ -3,7 +3,6 @@ package br.unitins.tp1.dto;
 import java.math.BigDecimal;
 import java.util.Date;
 
-import br.unitins.tp1.model.StatusAnuncio;
 import br.unitins.tp1.model.TipoProdutoDigital;
 import br.unitins.tp1.model.TipoServico;
 import jakarta.validation.constraints.DecimalMin;
@@ -24,12 +23,6 @@ public record AnuncioDTO(
     @NotNull
     @DecimalMin(value = "0.01")
     BigDecimal preco,
-
-    @NotNull
-    StatusAnuncio status,
-
-    @NotNull
-    Long vendedorId,
 
     @NotNull
     Long jogoId,

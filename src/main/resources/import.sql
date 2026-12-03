@@ -16,9 +16,3 @@ VALUES ('Pokémon', 'RPG', 'Nintendo Switch');
 insert into categoria (nome) values ('Elo Boost');
 insert into categoria (nome) values ('Contas');
 insert into categoria (nome) values ('Itens');
-
-insert into rede_social (nome) values ('Instagram');
-insert into rede_social (nome) values ('Facebook');
-insert into rede_social (nome) values ('Twitter');
-insert into rede_social (nome) values ('Discord');
-

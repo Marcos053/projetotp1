@@ -5,6 +5,7 @@ import java.net.URI;
 import br.unitins.tp1.dto.RedeSocialDTO;
 import br.unitins.tp1.dto.RedeSocialResponseDTO;
 import br.unitins.tp1.service.RedeSocialService;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
@@ -19,6 +20,8 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 @Path("/redes-sociais")
+@RolesAllowed("ADMINISTRADOR")
+@AuditarCrud
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
 public class RedeSocialResource {

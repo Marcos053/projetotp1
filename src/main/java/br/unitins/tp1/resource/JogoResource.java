@@ -7,6 +7,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import br.unitins.tp1.dto.JogoDTO;
 import br.unitins.tp1.dto.JogoResponseDTO;
 import br.unitins.tp1.service.JogoService;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
@@ -21,6 +22,8 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 @Path("/jogos")
+@RolesAllowed("ADMINISTRADOR")
+@AuditarCrud
 @Tag(name = "Jogos")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -30,6 +33,7 @@ public class JogoResource {
     JogoService service;
 
     @GET
+    @RolesAllowed({ "VENDEDOR", "ADMINISTRADOR" })
     public Response listar() {
         return Response.ok(
                 service.findAll()
@@ -41,6 +45,7 @@ public class JogoResource {
 
     @GET
     @Path("/{id}")
+    @RolesAllowed({ "VENDEDOR", "ADMINISTRADOR" })
     public Response buscarPorId(@PathParam("id") Long id) {
         return Response.ok(
                 JogoResponseDTO.fromEntity(service.findById(id))

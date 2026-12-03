@@ -8,6 +8,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import br.unitins.tp1.dto.VideoDTO;
 import br.unitins.tp1.dto.VideoResponseDTO;
 import br.unitins.tp1.service.VideoService;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
@@ -22,6 +23,8 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 @Path("/videos")
+@RolesAllowed("ADMINISTRADOR")
+@AuditarCrud
 @Tag(name = "Vídeos")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)

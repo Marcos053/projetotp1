@@ -10,13 +10,13 @@ public interface AnuncioService {
 
     List<Anuncio> findAll(String titulo, StatusAnuncio status, Long jogoId, Long categoriaId);
 
-    Anuncio findById(Long id);
+    Anuncio findAtivoById(Long id);
 
-    Anuncio create(AnuncioDTO dto);
-
-    Anuncio update(Long id, AnuncioDTO dto);
-
-    void delete(Long id);
-
-    List<Anuncio> findByTitulo(String titulo);
+    List<Anuncio> findGerenciaveis(Long usuarioId, String titulo, StatusAnuncio status, Long jogoId, Long categoriaId);
+    Anuncio findGerenciavel(Long usuarioId, Long id);
+    Anuncio create(Long usuarioId, AnuncioDTO dto);
+    Anuncio update(Long usuarioId, Long id, AnuncioDTO dto);
+    void desativar(Long usuarioId, Long id);
+    void moderar(Long usuarioId, Long id, StatusAnuncio status);
+    void delete(Long usuarioId, Long id);
 }

@@ -14,6 +14,124 @@ You can run your application in dev mode that enables live coding using:
 
 > **_NOTE:_**  Quarkus now ships with a Dev UI, which is available in dev mode only at <http://localhost:8080/q/dev/>.
 
+## Contas do marketplace
+
+| Método e rota | Dados enviados | Acesso |
+| --- | --- | --- |
+| POST /conta/cadastro/simples | nome, email, senha | Público |
+| POST /conta/cadastro/completo | nome, email, senha, apelido, telefone | Público |
+| POST /conta/login | email, senha | Público |
+| GET /conta/perfil | | JWT |
+| PUT /conta/perfil | nome, apelido e telefone do perfil completo | JWT |
+| PUT /conta/senha | senhaAtual, novaSenha | JWT |
+| POST /conta/recuperar-senha | email | Público |
+| POST /conta/redefinir-senha | token, novaSenha | Público |
+
+O cadastro público cria um comprador. O nome continua obrigatório nos dois fluxos.
+Envie `"vendedor": true` no cadastro completo para acumular os papéis de comprador
+e vendedor. Validamos apelido e telefone para habilitar o perfil de vendedor.
+No perfil, apelido e telefone são opcionais. Para preenchê-los após o cadastro
+simples, envie os dois campos junto com o nome no PUT. O telefone aceita de 8 a 15
+dígitos e um sinal de mais inicial, por exemplo, +5563999991234. O mesmo PUT
+aceita `"vendedor": true` com esses dados. Faça login novamente após alterar o
+perfil para receber um token com os papéis atualizados.
+
+Após o login, envie o valor no cabeçalho `Authorization: Bearer <token>`.
+O JWT dura 15 minutos na configuração padrão. Para criar a primeira conta
+administradora, defina **MARKETPLACE_ADMIN_EMAIL** e **MARKETPLACE_ADMIN_PASSWORD**
+no ambiente antes de iniciar o Quarkus.
+
+O Quarkus gera as chaves JWT em desenvolvimento e nos testes. Para executar
+o pacote em produção, configure **SMALLRYE_JWT_SIGN_KEY_LOCATION** e
+**MP_JWT_VERIFY_PUBLICKEY_LOCATION** com os caminhos das suas chaves.
+O perfil de desenvolvimento recria o esquema do PostgreSQL. Use um banco
+dedicado à demonstração.
+
+## Publicação, moderação e auditoria
+
+Os CRUDs de imagens, listas de desejos, redes sociais, usuários e vídeos exigem
+um JWT com o papel **ADMINISTRADOR**. Vendedores também podem consultar jogos e
+categorias para preencher o anúncio. As alterações nesses cadastros ficam com
+o administrador.
+A vitrine pública está disponível em `/catalogo/anuncios` e `/catalogo/anuncios/{id}`.
+Os anúncios representam ofertas de serviços ou produtos digitais.
+
+| Rota | Regra |
+| --- | --- |
+| `POST /anuncios` | Vendedor ou administrador publica em seu próprio nome. O anúncio já entra ativo na vitrine. |
+| `GET /anuncios`, `GET /anuncios/search`, `GET /anuncios/{id}` | Vendedor consulta os seus anúncios. Administrador pode consultar todos os anúncios disponíveis para gerenciamento. |
+| `PUT /anuncios/{id}`, `DELETE /anuncios/{id}` | Vendedor gerencia os seus anúncios. Administrador pode gerenciar anúncios de qualquer vendedor. |
+| `PATCH /anuncios/{id}/desativar` | Vendedor desativa um anúncio próprio. Administrador pode desativar anúncios de qualquer vendedor. |
+| `PATCH /anuncios/{id}/status` | Administrador modera com `{"status":"SUSPENSO"}`, `INATIVO` ou `ATIVO`. |
+
+O vendedor do anúncio é identificado pelo JWT. Quando um administrador publica,
+a conta recebe também o papel **VENDEDOR**. A exclusão retira o anúncio das
+consultas e preserva o registro que outros dados podem referenciar.
+
+O filtro do CRUD registra o recurso, a operação, o método HTTP, o ID do registro
+quando disponível, o ID do usuário autenticado e o status HTTP. Ele também cobre
+os bloqueios por falta de token ou papel insuficiente após o roteamento. O log
+omite os dados do corpo, os parâmetros de consulta e os cabeçalhos.
+
+## Lista de desejos e pedidos
+
+| Método e rota | Operação |
+| --- | --- |
+| `GET /conta/lista-desejos` | Consulta as ofertas disponíveis na sua lista. |
+| `PUT /conta/lista-desejos/{id}` | Adiciona o anúncio à sua lista. |
+| `DELETE /conta/lista-desejos/{id}` | Remove o anúncio da sua lista. |
+| `POST /pedidos` | Compra as ofertas selecionadas. |
+| `GET /pedidos` | Consulta seu histórico de compras. |
+| `GET /pedidos/vendas` | Consulta os pedidos recebidos como vendedor. |
+| `GET /pedidos/{id}` | Consulta o detalhe do pedido como participante ou administrador. |
+| `GET /pedidos/pagamentos/pendentes` | Lista a fila de confirmações para o administrador. |
+| `POST /pedidos/{id}/pagamento/confirmar` | Confirma um pagamento simulado como administrador. |
+| `GET /pedidos/{id}/entrega` | Consulta o status e as instruções como participante ou administrador. |
+| `PUT /pedidos/{id}/entrega` | Registra as instruções e a conclusão como vendedor do pedido ou administrador. |
+
+As rotas acima exigem JWT. O exemplo abaixo compra duas unidades da oferta 3.
+
+```json
+{
+  "metodoPagamento": "PIX",
+  "itens": [{ "anuncioId": 3, "quantidade": 2 }]
+}
+```
+
+A API calcula os valores com os preços do banco, guarda os nomes e os preços
+da compra e retorna uma lista com um pedido por vendedor. Envie um identificador
+único no cabeçalho `Idempotency-Key` e reutilize-o ao repetir a mesma requisição
+para recuperar os pedidos já criados. Reutilizar a chave com dados diferentes
+retorna `409`.
+
+O pagamento é simulado. `CARTAO_CREDITO` e `CARTAO_DEBITO` são aprovados na
+hora. `PIX` e `BOLETO` ficam pendentes até a confirmação pelo administrador.
+A entrega é digital. Depois de aprovar o pagamento, o vendedor pode registrar
+`{"instrucoes":"Combine a sessão no jogo.","concluida":false}` e marcá-la como
+concluída depois.
+
+## E-mail de recuperação no desenvolvimento
+
+O comando abaixo inicia o Mailpit no Docker com as portas de desenvolvimento.
+
+```shell
+docker run --rm --name tp1-mailpit -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit
+```
+
+Envie `POST /conta/recuperar-senha` com o e-mail cadastrado e abra a caixa do
+Mailpit em <http://localhost:8025>. Copie o código recebido e envie `token` e
+`novaSenha` no corpo de `POST /conta/redefinir-senha` pelo Swagger UI ou Postman.
+O token vale 30 minutos, expira ao ser usado e só é gravado como hash. A
+solicitação responde `202` e a redefinição bem-sucedida responde `204`.
+
+Para outro ambiente, configure o remetente e o SMTP do Quarkus.
+
+O teste `FluxosCompradorPostgresTest` pode ser ativado com
+`-Dmarketplace.test.postgres=true`. Aponte o checkout de testes para um
+PostgreSQL descartável, configure as variáveis do administrador inicial e
+use `-Dquarkus.hibernate-orm.schema-management.strategy=drop-and-create` para
+carregar o esquema e os dados de demonstração.
+
 ## Packaging and running the application
 
 The application can be packaged using:

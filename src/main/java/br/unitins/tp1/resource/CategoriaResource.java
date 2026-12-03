@@ -7,6 +7,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import br.unitins.tp1.dto.CategoriaDTO;
 import br.unitins.tp1.dto.CategoriaResponseDTO;
 import br.unitins.tp1.service.CategoriaService;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
@@ -21,6 +22,8 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 @Path("/categorias")
+@RolesAllowed("ADMINISTRADOR")
+@AuditarCrud
 @Tag(name = "Categorias")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -30,6 +33,7 @@ public class CategoriaResource {
     CategoriaService service;
 
     @GET
+    @RolesAllowed({ "VENDEDOR", "ADMINISTRADOR" })
     public Response listar() {
 
         return Response.ok(
@@ -42,6 +46,7 @@ public class CategoriaResource {
 
     @GET
     @Path("/{id}")
+    @RolesAllowed({ "VENDEDOR", "ADMINISTRADOR" })
     public Response buscarPorId(@PathParam("id") Long id) {
 
         return Response.ok(

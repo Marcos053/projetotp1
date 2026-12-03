@@ -10,7 +10,7 @@ import static org.mockito.Mockito.when;
 import br.unitins.tp1.service.ImagemService;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
-import static io.restassured.RestAssured.given;
+import static br.unitins.tp1.resource.CrudTestRequests.comoAdministrador;
 
 @QuarkusTest
 class ImagemResourceTest {
@@ -22,7 +22,7 @@ class ImagemResourceTest {
     void deveListarImagens() {
         when(service.findAll()).thenReturn(List.of());
 
-        given()
+        comoAdministrador()
             .when()
                 .get("/imagens")
             .then()
@@ -33,7 +33,7 @@ class ImagemResourceTest {
 
     @Test
     void deveExcluirImagem() {
-        given()
+        comoAdministrador()
             .when()
                 .delete("/imagens/1")
             .then()
