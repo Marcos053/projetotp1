@@ -119,12 +119,12 @@ docker run --rm --name tp1-mailpit -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025
 ```
 
 Envie `POST /conta/recuperar-senha` com o e-mail cadastrado e abra a caixa do
-Mailpit em <http://localhost:8025>. O link abre a página de troca de senha.
-O token vale 30 minutos, expira ao ser usado e só é gravado como hash.
-O pedido de recuperação sempre responde `202` para um e-mail bem formado.
+Mailpit em <http://localhost:8025>. Copie o código recebido e envie `token` e
+`novaSenha` no corpo de `POST /conta/redefinir-senha` pelo Swagger UI ou Postman.
+O token vale 30 minutos, expira ao ser usado e só é gravado como hash. A
+solicitação responde `202` e a redefinição bem-sucedida responde `204`.
 
-Para outro ambiente, configure o remetente e o SMTP do Quarkus. Defina a URL
-completa da página em `MARKETPLACE_RECUPERACAO_URL_BASE`.
+Para outro ambiente, configure o remetente e o SMTP do Quarkus.
 
 O teste `FluxosCompradorPostgresTest` pode ser ativado com
 `-Dmarketplace.test.postgres=true`. Aponte o checkout de testes para um

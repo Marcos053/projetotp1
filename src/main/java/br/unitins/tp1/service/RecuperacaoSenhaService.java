@@ -10,7 +10,6 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 
-import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
 import br.unitins.tp1.dto.RecuperarSenhaDTO;
@@ -44,9 +43,6 @@ public class RecuperacaoSenhaService {
     @Inject
     ReactiveMailer mailer;
 
-    @ConfigProperty(name = "marketplace.recuperacao.url-base")
-    String urlBase;
-
     @Transactional
     public void solicitar(RecuperarSenhaDTO dto) {
         usuarios.findByEmailComBloqueio(UsuarioServiceImpl.normalizarEmail(dto.email()))
@@ -73,9 +69,10 @@ public class RecuperacaoSenhaService {
     }
 
     void enviar(@Observes(during = TransactionPhase.AFTER_SUCCESS) EnvioRecuperacao envio) {
-        String link = urlBase + "#token=" + envio.token();
-        String texto = "Abra o link a seguir para redefinir sua senha no marketplace. "
-                + "Ele é válido por 30 minutos.\n\n" + link;
+        String texto = "Use o código abaixo para redefinir sua senha no marketplace. "
+                + "Ele é válido por 30 minutos e pode ser usado uma vez.\n\n"
+                + envio.token()
+                + "\n\nNa API, envie esse código no campo token de POST /conta/redefinir-senha.";
         mailer.send(Mail.withText(envio.email(), "Redefinição de senha", texto))
                 .subscribe().with(ignorado -> { },
                         falha -> LOG.warn("Falha ao enviar o e-mail de recuperação de senha."));

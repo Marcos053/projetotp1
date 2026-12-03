@@ -30,7 +30,7 @@ import jakarta.inject.Inject;
 class FluxosCompradorPostgresTest {
 
     private static final String LISTA = "/conta/lista-desejos";
-    private static final Pattern TOKEN = Pattern.compile("#token=([A-Za-z0-9_-]{43})");
+    private static final Pattern TOKEN = Pattern.compile("(?m)^([A-Za-z0-9_-]{43})$");
 
     @Inject
     MockMailbox caixa;
@@ -140,7 +140,7 @@ class FluxosCompradorPostgresTest {
         redefinir(token, senha, 400);
         json(Map.of("email", email, "senha", senha)).post("/conta/login").then().statusCode(401);
         assertNotNull(login(email, novaSenha));
-        given().get("/redefinir-senha.html").then().statusCode(200);
+        given().get("/redefinir-senha.html").then().statusCode(404);
     }
 
     private void solicitarRecuperacao(String email) {
@@ -155,7 +155,7 @@ class FluxosCompradorPostgresTest {
         }
         assertTrue(mensagens.size() >= quantidade, "E-mail de recuperação não chegou.");
         var resultado = TOKEN.matcher(mensagens.get(quantidade - 1).getText());
-        assertTrue(resultado.find(), "E-mail chegou sem o link de redefinição.");
+        assertTrue(resultado.find(), "E-mail chegou sem o código de redefinição.");
         return resultado.group(1);
     }
 
