@@ -1,5 +1,6 @@
 package br.unitins.tp1.model;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
@@ -22,6 +23,11 @@ public class Usuario extends DefaultEntity {
     private String nome;
     private String email;
     private String senha;
+
+    @Column(length = 64, unique = true)
+    private String recuperacaoSenhaHash;
+
+    private Instant recuperacaoSenhaExpiraEm;
 
     @Column(length = 40)
     private String apelido;
@@ -70,6 +76,19 @@ public class Usuario extends DefaultEntity {
 
     public void setSenha(String senha) {
         this.senha = senha;
+    }
+
+    public Instant getRecuperacaoSenhaExpiraEm() {
+        return recuperacaoSenhaExpiraEm;
+    }
+
+    public void definirRecuperacaoSenha(String hash, Instant expiraEm) {
+        this.recuperacaoSenhaHash = hash;
+        this.recuperacaoSenhaExpiraEm = expiraEm;
+    }
+
+    public void limparRecuperacaoSenha() {
+        definirRecuperacaoSenha(null, null);
     }
 
     public String getApelido() {

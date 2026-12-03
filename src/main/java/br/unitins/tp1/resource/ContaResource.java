@@ -10,6 +10,9 @@ import br.unitins.tp1.dto.CadastroSimplesDTO;
 import br.unitins.tp1.dto.EditarPerfilDTO;
 import br.unitins.tp1.dto.LoginDTO;
 import br.unitins.tp1.dto.PerfilResponseDTO;
+import br.unitins.tp1.dto.RecuperarSenhaDTO;
+import br.unitins.tp1.dto.RedefinirSenhaDTO;
+import br.unitins.tp1.service.RecuperacaoSenhaService;
 import br.unitins.tp1.service.UsuarioService;
 import io.quarkus.security.Authenticated;
 import jakarta.inject.Inject;
@@ -36,6 +39,9 @@ public class ContaResource {
     @Inject
     IdentidadeJwt identidade;
 
+    @Inject
+    RecuperacaoSenhaService recuperacao;
+
     @POST
     @Path("/cadastro/simples")
     public Response cadastrarSimples(@NotNull @Valid CadastroSimplesDTO dto) {
@@ -54,6 +60,20 @@ public class ContaResource {
         return Response.ok(service.autenticar(dto))
                 .header("Cache-Control", "no-store")
                 .build();
+    }
+
+    @POST
+    @Path("/recuperar-senha")
+    public Response recuperarSenha(@NotNull @Valid RecuperarSenhaDTO dto) {
+        recuperacao.solicitar(dto);
+        return Response.accepted().build();
+    }
+
+    @POST
+    @Path("/redefinir-senha")
+    public Response redefinirSenha(@NotNull @Valid RedefinirSenhaDTO dto) {
+        recuperacao.redefinir(dto);
+        return Response.noContent().build();
     }
 
     @GET

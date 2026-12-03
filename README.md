@@ -24,6 +24,8 @@ You can run your application in dev mode that enables live coding using:
 | GET /conta/perfil | | JWT |
 | PUT /conta/perfil | nome, apelido e telefone do perfil completo | JWT |
 | PUT /conta/senha | senhaAtual, novaSenha | JWT |
+| POST /conta/recuperar-senha | email | Público |
+| POST /conta/redefinir-senha | token, novaSenha | Público |
 
 O cadastro público cria um comprador. O nome continua obrigatório nos dois fluxos.
 Envie `"vendedor": true` no cadastro completo para acumular os papéis de comprador
@@ -70,6 +72,65 @@ O filtro do CRUD registra o recurso, a operação, o método HTTP, o ID do regis
 quando disponível, o ID do usuário autenticado e o status HTTP. Ele também cobre
 os bloqueios por falta de token ou papel insuficiente após o roteamento. O log
 omite os dados do corpo, os parâmetros de consulta e os cabeçalhos.
+
+## Lista de desejos e pedidos
+
+| Método e rota | Operação |
+| --- | --- |
+| `GET /conta/lista-desejos` | Consulta as ofertas disponíveis na sua lista. |
+| `PUT /conta/lista-desejos/{id}` | Adiciona o anúncio à sua lista. |
+| `DELETE /conta/lista-desejos/{id}` | Remove o anúncio da sua lista. |
+| `POST /pedidos` | Compra as ofertas selecionadas. |
+| `GET /pedidos` | Consulta seu histórico de compras. |
+| `GET /pedidos/vendas` | Consulta os pedidos recebidos como vendedor. |
+| `GET /pedidos/{id}` | Consulta o detalhe do pedido como participante ou administrador. |
+| `GET /pedidos/pagamentos/pendentes` | Lista a fila de confirmações para o administrador. |
+| `POST /pedidos/{id}/pagamento/confirmar` | Confirma um pagamento simulado como administrador. |
+| `GET /pedidos/{id}/entrega` | Consulta o status e as instruções como participante ou administrador. |
+| `PUT /pedidos/{id}/entrega` | Registra as instruções e a conclusão como vendedor do pedido ou administrador. |
+
+As rotas acima exigem JWT. O exemplo abaixo compra duas unidades da oferta 3.
+
+```json
+{
+  "metodoPagamento": "PIX",
+  "itens": [{ "anuncioId": 3, "quantidade": 2 }]
+}
+```
+
+A API calcula os valores com os preços do banco, guarda os nomes e os preços
+da compra e retorna uma lista com um pedido por vendedor. Envie um identificador
+único no cabeçalho `Idempotency-Key` e reutilize-o ao repetir a mesma requisição
+para recuperar os pedidos já criados. Reutilizar a chave com dados diferentes
+retorna `409`.
+
+O pagamento é simulado. `CARTAO_CREDITO` e `CARTAO_DEBITO` são aprovados na
+hora. `PIX` e `BOLETO` ficam pendentes até a confirmação pelo administrador.
+A entrega é digital. Depois de aprovar o pagamento, o vendedor pode registrar
+`{"instrucoes":"Combine a sessão no jogo.","concluida":false}` e marcá-la como
+concluída depois.
+
+## E-mail de recuperação no desenvolvimento
+
+O comando abaixo inicia o Mailpit no Docker com as portas de desenvolvimento.
+
+```shell
+docker run --rm --name tp1-mailpit -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit
+```
+
+Envie `POST /conta/recuperar-senha` com o e-mail cadastrado e abra a caixa do
+Mailpit em <http://localhost:8025>. O link abre a página de troca de senha.
+O token vale 30 minutos, expira ao ser usado e só é gravado como hash.
+O pedido de recuperação sempre responde `202` para um e-mail bem formado.
+
+Para outro ambiente, configure o remetente e o SMTP do Quarkus. Defina a URL
+completa da página em `MARKETPLACE_RECUPERACAO_URL_BASE`.
+
+O teste `FluxosCompradorPostgresTest` pode ser ativado com
+`-Dmarketplace.test.postgres=true`. Aponte o checkout de testes para um
+PostgreSQL descartável, configure as variáveis do administrador inicial e
+use `-Dquarkus.hibernate-orm.schema-management.strategy=drop-and-create` para
+carregar o esquema e os dados de demonstração.
 
 ## Packaging and running the application
 

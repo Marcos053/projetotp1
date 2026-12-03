@@ -87,6 +87,7 @@ public class UsuarioServiceImpl implements UsuarioService {
         usuario.setNome(dto.nome().strip());
         usuario.setEmail(email);
         usuario.setSenha(Senhas.gerarHash(dto.senha()));
+        usuario.limparRecuperacaoSenha();
         usuario.setStatus(dto.status());
         usuario.setPapeis(new HashSet<>(dto.papeis()));
         tratarConflitoEmail(repository::flush);
@@ -164,6 +165,7 @@ public class UsuarioServiceImpl implements UsuarioService {
             throw new BadRequestException("A senha atual está incorreta.");
         }
         usuario.setSenha(Senhas.gerarHash(dto.novaSenha()));
+        usuario.limparRecuperacaoSenha();
         LOG.infof("Senha alterada para o usuário %d.", id);
     }
 
@@ -218,7 +220,8 @@ public class UsuarioServiceImpl implements UsuarioService {
         return usuario;
     }
 
-    private Usuario buscarContaAtiva(Long id) {
+    @Override
+    public Usuario buscarContaAtiva(Long id) {
         Usuario usuario = repository.findById(id);
         if (usuario == null || usuario.getStatus() != StatusUsuario.ATIVO) {
             throw new NotAuthorizedException("Bearer");
@@ -247,7 +250,7 @@ public class UsuarioServiceImpl implements UsuarioService {
         return new BusinessValidationException(Response.Status.CONFLICT, "O e-mail já está em uso.", List.of());
     }
 
-    private static String normalizarEmail(String email) {
+    static String normalizarEmail(String email) {
         return email.strip().toLowerCase(Locale.ROOT);
     }
 }

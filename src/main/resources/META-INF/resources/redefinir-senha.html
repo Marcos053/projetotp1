@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Redefinir senha</title>
+<style>
+    body { margin: 2rem auto; max-width: 26rem; padding: 0 1rem; font: 1rem system-ui, sans-serif; }
+    form { display: grid; gap: .75rem; }
+    form[hidden] { display: none; }
+    input, button { font: inherit; padding: .6rem; }
+    button { justify-self: start; }
+</style>
+<main>
+    <h1>Redefinir senha</h1>
+    <form id="redefinicao" hidden>
+        <label for="senha">Nova senha</label>
+        <input id="senha" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
+        <button type="submit">Salvar nova senha</button>
+    </form>
+    <p id="resultado" role="status" aria-live="polite"></p>
+</main>
+<script>
+    const formulario = document.querySelector("#redefinicao");
+    const campo = document.querySelector("#senha");
+    const botao = formulario.querySelector("button");
+    const resultado = document.querySelector("#resultado");
+    const token = new URLSearchParams(location.hash.slice(1)).get("token");
+    if (location.hash) {
+        history.replaceState(null, "", location.pathname + location.search);
+    }
+
+    if (/^[A-Za-z0-9_-]{43}$/.test(token ?? "")) {
+        formulario.hidden = false;
+    } else {
+        resultado.textContent = "Abra o link que você recebeu por e-mail.";
+    }
+
+    formulario.addEventListener("submit", async (evento) => {
+        evento.preventDefault();
+        if (new TextEncoder().encode(campo.value).length > 72) {
+            resultado.textContent = "Escolha uma senha com no máximo 72 bytes.";
+            return;
+        }
+
+        botao.disabled = true;
+        resultado.textContent = "";
+        try {
+            const resposta = await fetch("./conta/redefinir-senha", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ token, novaSenha: campo.value })
+            });
+            if (resposta.ok) {
+                campo.value = "";
+                formulario.hidden = true;
+                resultado.textContent = "Senha atualizada. Você já pode entrar com a nova senha.";
+            } else {
+                resultado.textContent = resposta.status === 400
+                    ? "O link ou a nova senha é inválido. Se o link expirou, solicite outro."
+                    : "Não foi possível redefinir a senha. Tente novamente.";
+            }
+        } catch {
+            resultado.textContent = "Não foi possível conectar ao servidor.";
+        } finally {
+            botao.disabled = false;
+        }
+    });
+</script>
+</html>

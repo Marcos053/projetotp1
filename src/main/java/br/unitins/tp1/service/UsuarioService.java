@@ -17,6 +17,7 @@ public interface UsuarioService {
     List<Usuario> findAll();
 
     Usuario findById(Long id);
+    Usuario buscarContaAtiva(Long id);
 
     Usuario create(UsuarioDTO dto);
 

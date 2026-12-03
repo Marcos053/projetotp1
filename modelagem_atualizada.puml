@@ -169,6 +169,7 @@ class Pedido {
     - data: LocalDateTime
     - valor: BigDecimal
     - status: StatusPedido
+    - instrucoesEntrega: String
 }
 
 enum StatusPedido {
@@ -185,9 +186,32 @@ class ItemPedido {
     - nomeAnuncio: String
 }
 
+class Pagamento {
+    - id: Long
+    - metodo: MetodoPagamento
+    - status: StatusPagamento
+    - valor: BigDecimal
+    - referencia: String
+    - criadoEm: LocalDateTime
+    - confirmadoEm: LocalDateTime
+}
+
+enum MetodoPagamento {
+    CARTAO_CREDITO
+    CARTAO_DEBITO
+    PIX
+    BOLETO
+}
+
+enum StatusPagamento {
+    PENDENTE
+    APROVADO
+}
+
 Usuario "1" -- "0..*" Pedido : comprador
 Usuario "1" -- "0..*" Pedido : vendedor
 Pedido "1" *-- "1..*" ItemPedido
+Pedido "1" *-- "1" Pagamento
 ItemPedido "0..*" -- "1" Anuncio
 
 

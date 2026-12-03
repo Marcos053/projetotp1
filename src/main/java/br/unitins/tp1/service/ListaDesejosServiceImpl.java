@@ -3,13 +3,16 @@ package br.unitins.tp1.service;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import br.unitins.tp1.dto.AnuncioCatalogoResponseDTO;
 import br.unitins.tp1.dto.ListaDesejosDTO;
 import br.unitins.tp1.model.ListaDesejos;
+import br.unitins.tp1.model.StatusAnuncio;
 import br.unitins.tp1.model.Usuario;
 import br.unitins.tp1.repository.ListaDesejosRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
@@ -22,6 +25,12 @@ public class ListaDesejosServiceImpl implements ListaDesejosService {
 
     @Inject
     EntityManager entityManager;
+
+    @Inject
+    UsuarioService usuarios;
+
+    @Inject
+    AnuncioService anuncios;
 
     @Override
     public List<ListaDesejos> findAll() {
@@ -49,14 +58,7 @@ public class ListaDesejosServiceImpl implements ListaDesejosService {
             throw new BadRequestException("Usuário não encontrado.");
         }
 
-        ListaDesejos listaDesejos = new ListaDesejos();
-
-        listaDesejos.setUsuario(usuario);
-        listaDesejos.setDataCriacao(LocalDateTime.now());
-
-        repository.persist(listaDesejos);
-
-        return listaDesejos;
+        return criarLista(usuario);
     }
 
     @Override
@@ -83,5 +85,50 @@ public class ListaDesejosServiceImpl implements ListaDesejosService {
         ListaDesejos listaDesejos = findById(id);
 
         repository.delete(listaDesejos);
+    }
+
+    @Override
+    @Transactional
+    public List<AnuncioCatalogoResponseDTO> listarDoCliente(Long usuarioId) {
+        usuarios.buscarContaAtiva(usuarioId);
+        return repository.findByUsuario(usuarioId)
+                .map(lista -> lista.getAnuncios().stream()
+                        .filter(anuncio -> anuncio.getStatus() == StatusAnuncio.ATIVO)
+                        .map(AnuncioCatalogoResponseDTO::fromEntity)
+                        .toList())
+                .orElseGet(List::of);
+    }
+
+    @Override
+    @Transactional
+    public void adicionarAoCliente(Long usuarioId, Long anuncioId) {
+        Usuario usuario = bloquearConta(usuarioId);
+        var anuncio = anuncios.findAtivoById(anuncioId);
+        ListaDesejos lista = repository.findByUsuario(usuarioId).orElseGet(() -> criarLista(usuario));
+        if (lista.getAnuncios().stream().noneMatch(item -> anuncioId.equals(item.getId()))) {
+            lista.getAnuncios().add(anuncio);
+        }
+    }
+
+    @Override
+    @Transactional
+    public void removerDoCliente(Long usuarioId, Long anuncioId) {
+        bloquearConta(usuarioId);
+        repository.findByUsuario(usuarioId).ifPresent(lista ->
+                lista.getAnuncios().removeIf(anuncio -> anuncioId.equals(anuncio.getId())));
+    }
+
+    private ListaDesejos criarLista(Usuario usuario) {
+        ListaDesejos lista = new ListaDesejos();
+        lista.setUsuario(usuario);
+        lista.setDataCriacao(LocalDateTime.now());
+        repository.persist(lista);
+        return lista;
+    }
+
+    private Usuario bloquearConta(Long usuarioId) {
+        Usuario usuario = usuarios.buscarContaAtiva(usuarioId);
+        entityManager.lock(usuario, LockModeType.PESSIMISTIC_WRITE);
+        return usuario;
     }
 }
