@@ -132,6 +132,35 @@ PostgreSQL descartável, configure as variáveis do administrador inicial e
 use `-Dquarkus.hibernate-orm.schema-management.strategy=drop-and-create` para
 carregar o esquema e os dados de demonstração.
 
+## Demonstração do marketplace
+
+O roteiro executável usa a API local para cadastrar um comprador e um vendedor,
+publicar uma sessão de coaching e um item virtual, consultar a vitrine e
+testar a lista de desejos. Ele cria pedidos por PIX, boleto, cartão de crédito
+e cartão de débito. Também confirma os pagamentos pendentes como administrador,
+registra uma entrega digital e demonstra a suspensão de uma oferta.
+
+Inicie o backend com um PostgreSQL dedicado à demonstração. Defina
+`MARKETPLACE_ADMIN_EMAIL` e `MARKETPLACE_ADMIN_PASSWORD` também no terminal
+que executará o roteiro. Use PowerShell 7.
+
+```powershell
+pwsh -File ./scripts/demonstrar-marketplace.ps1
+```
+
+Se o backend usar outra porta, informe `-Api http://127.0.0.1:8081`. Com o
+Mailpit local iniciado conforme a seção anterior, inclua a recuperação de
+senha usando o comando abaixo.
+
+```powershell
+pwsh -File ./scripts/demonstrar-marketplace.ps1 -Mailpit http://127.0.0.1:8025
+```
+
+O roteiro exibe o status HTTP de cada etapa e os IDs dos pedidos. Cada execução
+usa contas e ofertas fictícias novas, que ficam disponíveis no banco da
+demonstração. Use o identificador exibido no final para localizar as ofertas
+na vitrine. O roteiro só consulta serviços locais.
+
 ## Packaging and running the application
 
 The application can be packaged using:
