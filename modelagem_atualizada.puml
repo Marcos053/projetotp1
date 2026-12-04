@@ -186,22 +186,25 @@ class ItemPedido {
     - nomeAnuncio: String
 }
 
-class Pagamento {
+abstract class Pagamento {
     - id: Long
-    - metodo: MetodoPagamento
     - status: StatusPagamento
     - valor: BigDecimal
     - referencia: String
     - criadoEm: LocalDateTime
     - confirmadoEm: LocalDateTime
+    {abstract} + getMetodo(): String
 }
 
-enum MetodoPagamento {
-    CARTAO_CREDITO
-    CARTAO_DEBITO
-    PIX
-    BOLETO
-}
+class PagamentoPix
+class PagamentoBoleto
+class PagamentoCartaoCredito
+class PagamentoCartaoDebito
+
+Pagamento <|-- PagamentoPix
+Pagamento <|-- PagamentoBoleto
+Pagamento <|-- PagamentoCartaoCredito
+Pagamento <|-- PagamentoCartaoDebito
 
 enum StatusPagamento {
     PENDENTE

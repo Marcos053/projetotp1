@@ -5,16 +5,17 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorColumn;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.Inheritance;
+import jakarta.persistence.InheritanceType;
 
 @Entity
-public class Pagamento extends DefaultEntity {
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private MetodoPagamento metodo;
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "metodo", length = 255)
+public abstract class Pagamento extends DefaultEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -34,8 +35,7 @@ public class Pagamento extends DefaultEntity {
     protected Pagamento() {
     }
 
-    public Pagamento(MetodoPagamento metodo, BigDecimal valor, LocalDateTime criadoEm) {
-        this.metodo = metodo;
+    protected Pagamento(BigDecimal valor, LocalDateTime criadoEm) {
         this.valor = valor;
         this.criadoEm = criadoEm;
         this.status = StatusPagamento.PENDENTE;
@@ -49,9 +49,7 @@ public class Pagamento extends DefaultEntity {
         }
     }
 
-    public MetodoPagamento getMetodo() {
-        return metodo;
-    }
+    public abstract String getMetodo();
 
     public StatusPagamento getStatus() {
         return status;

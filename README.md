@@ -106,6 +106,9 @@ retorna `409`.
 
 O pagamento é simulado. `CARTAO_CREDITO` e `CARTAO_DEBITO` são aprovados na
 hora. `PIX` e `BOLETO` ficam pendentes até a confirmação pelo administrador.
+A entidade abstrata `Pagamento` tem uma subclasse para cada forma. A coluna
+`metodo` identifica o subtipo na mesma tabela e permite ler os pagamentos que
+já foram gravados com esses códigos. Use os códigos em texto no Swagger.
 A entrega é digital. Depois de aprovar o pagamento, o vendedor pode registrar
 `{"instrucoes":"Combine a sessão no jogo.","concluida":false}` e marcá-la como
 concluída depois.
@@ -131,6 +134,40 @@ O teste `FluxosCompradorPostgresTest` pode ser ativado com
 PostgreSQL descartável, configure as variáveis do administrador inicial e
 use `-Dquarkus.hibernate-orm.schema-management.strategy=drop-and-create` para
 carregar o esquema e os dados de demonstração.
+
+## Demonstração do marketplace
+
+O [roteiro para o Swagger](docs/demonstracao-swagger.md) traz os JSONs e a
+ordem das operações para gravar os fluxos de vendedor, comprador e administrador.
+O cadastro de outra conta administradora e a listagem de todas as contas usam
+`POST /usuarios` e `GET /usuarios`, ambos com JWT de administrador.
+
+O roteiro executável usa a API local para cadastrar um comprador e um vendedor,
+publicar uma sessão de coaching e um item virtual, consultar a vitrine e
+testar a lista de desejos. Ele cria pedidos por PIX, boleto, cartão de crédito
+e cartão de débito. Também confirma os pagamentos pendentes como administrador,
+registra uma entrega digital e demonstra a suspensão de uma oferta.
+
+Inicie o backend com um PostgreSQL dedicado à demonstração. Defina
+`MARKETPLACE_ADMIN_EMAIL` e `MARKETPLACE_ADMIN_PASSWORD` também no terminal
+que executará o roteiro. Use PowerShell 7.
+
+```powershell
+pwsh -File ./scripts/demonstrar-marketplace.ps1
+```
+
+Se o backend usar outra porta, informe `-Api http://127.0.0.1:8081`. Com o
+Mailpit local iniciado conforme a seção anterior, inclua a recuperação de
+senha usando o comando abaixo.
+
+```powershell
+pwsh -File ./scripts/demonstrar-marketplace.ps1 -Mailpit http://127.0.0.1:8025
+```
+
+O roteiro exibe o status HTTP de cada etapa e os IDs dos pedidos. Cada execução
+usa contas e ofertas fictícias novas, que ficam disponíveis no banco da
+demonstração. Use o identificador exibido no final para localizar as ofertas
+na vitrine. O roteiro só consulta serviços locais.
 
 ## Packaging and running the application
 

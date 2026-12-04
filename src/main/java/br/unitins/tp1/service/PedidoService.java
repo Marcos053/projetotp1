@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.BiFunction;
 
 import br.unitins.tp1.dto.CompraDTO;
 import br.unitins.tp1.dto.EntregaDigitalDTO;
@@ -15,8 +16,11 @@ import br.unitins.tp1.dto.PedidoResponseDTO;
 import br.unitins.tp1.exception.BusinessValidationException;
 import br.unitins.tp1.model.Anuncio;
 import br.unitins.tp1.model.ItemPedido;
-import br.unitins.tp1.model.MetodoPagamento;
 import br.unitins.tp1.model.Pagamento;
+import br.unitins.tp1.model.PagamentoBoleto;
+import br.unitins.tp1.model.PagamentoCartaoCredito;
+import br.unitins.tp1.model.PagamentoCartaoDebito;
+import br.unitins.tp1.model.PagamentoPix;
 import br.unitins.tp1.model.Pedido;
 import br.unitins.tp1.model.Perfil;
 import br.unitins.tp1.model.StatusAnuncio;
@@ -56,6 +60,7 @@ public class PedidoService {
     @Transactional
     public List<PedidoResponseDTO> comprar(Long usuarioId, String chave, CompraDTO dto) {
         Usuario comprador = buscarComprador(usuarioId);
+        var criarPagamento = selecionarPagamento(dto.metodoPagamento());
         Map<Long, Long> quantidades = new TreeMap<>();
         dto.itens().forEach(item -> quantidades.merge(item.anuncioId(), item.quantidade().longValue(), Long::sum));
 
@@ -83,12 +88,11 @@ public class PedidoService {
         }
 
         for (Pedido pedido : porVendedor.values()) {
-            Pagamento pagamento = new Pagamento(dto.metodoPagamento(), pedido.getValor(), agora);
+            Pagamento pagamento = criarPagamento.apply(pedido.getValor(), agora);
             pedido.setPagamento(pagamento);
             pedido.setChaveCompra(chave);
-            if (dto.metodoPagamento() == MetodoPagamento.CARTAO_CREDITO
-                    || dto.metodoPagamento() == MetodoPagamento.CARTAO_DEBITO) {
-                aprovar(pedido, agora);
+            if (pagamento.getStatus() == StatusPagamento.APROVADO) {
+                pedido.setStatus(StatusPedido.PAGO);
             }
             pedidos.persist(pedido);
         }
@@ -225,10 +229,20 @@ public class PedidoService {
         pedido.setStatus(StatusPedido.PAGO);
     }
 
-    private static void verificarMesmaCompra(List<Pedido> anteriores, MetodoPagamento metodo, Map<Long, Long> itens) {
+    private static BiFunction<BigDecimal, LocalDateTime, Pagamento> selecionarPagamento(String metodo) {
+        return switch (metodo) {
+            case PagamentoPix.METODO -> PagamentoPix::new;
+            case PagamentoBoleto.METODO -> PagamentoBoleto::new;
+            case PagamentoCartaoCredito.METODO -> PagamentoCartaoCredito::new;
+            case PagamentoCartaoDebito.METODO -> PagamentoCartaoDebito::new;
+            default -> throw new BadRequestException("Forma de pagamento inválida.");
+        };
+    }
+
+    private static void verificarMesmaCompra(List<Pedido> anteriores, String metodo, Map<Long, Long> itens) {
         Map<Long, Long> itensAnteriores = new HashMap<>();
         for (Pedido pedido : anteriores) {
-            if (pedido.getPagamento().getMetodo() != metodo) {
+            if (!pedido.getPagamento().getMetodo().equals(metodo)) {
                 throw conflito("A chave já foi usada para outra compra.");
             }
             for (ItemPedido item : pedido.getItens()) {
