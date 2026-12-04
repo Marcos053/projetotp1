@@ -56,6 +56,8 @@ class FluxosCompradorPostgresTest {
 
         json(Map.of("metodoPagamento", "PIX", "itens", List.of(item(oferta, 1), item(999999, 1))))
                 .auth().oauth2(comprador).post("/pedidos").then().statusCode(404);
+        json(Map.of("metodoPagamento", "OUTRA_FORMA", "itens", List.of(item(oferta, 1))))
+                .auth().oauth2(comprador).post("/pedidos").then().statusCode(400);
         como(comprador).get("/pedidos").then().statusCode(200).body("size()", is(0));
 
         var dadosCompra = Map.of("metodoPagamento", "PIX",
@@ -108,17 +110,49 @@ class FluxosCompradorPostgresTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"CARTAO_CREDITO,APROVADO,PAGO", "CARTAO_DEBITO,APROVADO,PAGO", "BOLETO,PENDENTE,PENDENTE"})
+    @CsvSource({"CARTAO_CREDITO,APROVADO,PAGO", "CARTAO_DEBITO,APROVADO,PAGO",
+            "BOLETO,PENDENTE,PENDENTE", "PIX,PENDENTE,PENDENTE"})
     void aplicaConfirmacaoSimuladaConformeOMetodo(String metodo, String pagamento, String pedido) {
         String comprador = cadastrar(false);
         int oferta = publicar(cadastrar(true), "Item da demonstração", 15);
 
-        json(Map.of("metodoPagamento", metodo, "itens", List.of(item(oferta, 1))))
+        int id = json(Map.of("metodoPagamento", metodo, "itens", List.of(item(oferta, 1))))
                 .auth().oauth2(comprador).post("/pedidos").then().statusCode(201)
                 .body("[0].status", is(pedido))
                 .body("[0].pagamento.metodo", is(metodo))
                 .body("[0].pagamento.status", is(pagamento))
-                .body("[0].pagamento.simulado", is(true));
+                .body("[0].pagamento.simulado", is(true)).extract().path("[0].id");
+        como(comprador).get("/pedidos/" + id).then().statusCode(200)
+                .body("pagamento.metodo", is(metodo)).body("pagamento.status", is(pagamento));
+    }
+
+    @Test
+    void administradorCadastraOutroAdministradorQueListaContasEModeraAnuncio() {
+        String adminInicial = login(System.getenv("MARKETPLACE_ADMIN_EMAIL"), System.getenv("MARKETPLACE_ADMIN_PASSWORD"));
+        String comprador = cadastrar(false);
+        String vendedor = cadastrar(true);
+        int oferta = publicar(vendedor, "Oferta para moderação", 30);
+        String email = emailAleatorio();
+        String senha = UUID.randomUUID().toString();
+        var dadosAdmin = Map.of("nome", "Administrador de demonstração", "email", email, "senha", senha,
+                "status", "ATIVO", "papeis", List.of("ADMINISTRADOR"));
+
+        json(dadosAdmin).auth().oauth2(comprador).post("/usuarios").then().statusCode(403);
+        int id = json(dadosAdmin).auth().oauth2(adminInicial).post("/usuarios")
+                .then().statusCode(201).extract().path("id");
+        String admin = login(email, senha);
+        given().get("/usuarios").then().statusCode(401);
+        como(comprador).get("/usuarios").then().statusCode(403);
+        como(vendedor).get("/usuarios").then().statusCode(403);
+        como(admin).get("/usuarios").then().statusCode(200).body("id", hasItem(id))
+                .body("every { !it.containsKey('senha') && !it.containsKey('recuperacaoSenhaHash') }", is(true));
+        como(admin).get("/anuncios").then().statusCode(200).body("id", hasItem(oferta));
+        String moderacao = "/anuncios/" + oferta + "/status";
+        json(Map.of("status", "SUSPENSO")).auth().oauth2(vendedor).patch(moderacao).then().statusCode(403);
+        json(Map.of("status", "SUSPENSO")).auth().oauth2(admin).patch(moderacao).then().statusCode(204);
+        given().get("/catalogo/anuncios/" + oferta).then().statusCode(404);
+        json(Map.of("status", "ATIVO")).auth().oauth2(admin).patch(moderacao).then().statusCode(204);
+        given().get("/catalogo/anuncios/" + oferta).then().statusCode(200);
     }
 
     @Test

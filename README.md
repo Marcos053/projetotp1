@@ -106,6 +106,9 @@ retorna `409`.
 
 O pagamento é simulado. `CARTAO_CREDITO` e `CARTAO_DEBITO` são aprovados na
 hora. `PIX` e `BOLETO` ficam pendentes até a confirmação pelo administrador.
+A entidade abstrata `Pagamento` tem uma subclasse para cada forma. A coluna
+`metodo` identifica o subtipo na mesma tabela e permite ler os pagamentos que
+já foram gravados com esses códigos. Use os códigos em texto no Swagger.
 A entrega é digital. Depois de aprovar o pagamento, o vendedor pode registrar
 `{"instrucoes":"Combine a sessão no jogo.","concluida":false}` e marcá-la como
 concluída depois.
@@ -133,6 +136,11 @@ use `-Dquarkus.hibernate-orm.schema-management.strategy=drop-and-create` para
 carregar o esquema e os dados de demonstração.
 
 ## Demonstração do marketplace
+
+O [roteiro para o Swagger](docs/demonstracao-swagger.md) traz os JSONs e a
+ordem das operações para gravar os fluxos de vendedor, comprador e administrador.
+O cadastro de outra conta administradora e a listagem de todas as contas usam
+`POST /usuarios` e `GET /usuarios`, ambos com JWT de administrador.
 
 O roteiro executável usa a API local para cadastrar um comprador e um vendedor,
 publicar uma sessão de coaching e um item virtual, consultar a vitrine e

@@ -5,7 +5,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import br.unitins.tp1.model.ItemPedido;
-import br.unitins.tp1.model.MetodoPagamento;
 import br.unitins.tp1.model.Pagamento;
 import br.unitins.tp1.model.Pedido;
 import br.unitins.tp1.model.StatusPagamento;
@@ -32,7 +31,7 @@ public record PedidoResponseDTO(
     }
 
     public record PagamentoResumo(
-            MetodoPagamento metodo, StatusPagamento status, BigDecimal valor, String referencia,
+            String metodo, StatusPagamento status, BigDecimal valor, String referencia,
             LocalDateTime criadoEm, LocalDateTime confirmadoEm, boolean simulado) {
 
         private static PagamentoResumo fromEntity(Pagamento pagamento) {

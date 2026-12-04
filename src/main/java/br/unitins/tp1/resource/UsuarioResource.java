@@ -2,6 +2,7 @@ package br.unitins.tp1.resource;
 
 import java.net.URI;
 
+import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import br.unitins.tp1.dto.UsuarioDTO;
@@ -33,6 +34,7 @@ public class UsuarioResource {
     UsuarioService service;
 
     @GET
+    @Operation(summary = "Listar contas cadastradas", description = "Disponível apenas para administradores.")
     public Response listar() {
 
         return Response.ok(

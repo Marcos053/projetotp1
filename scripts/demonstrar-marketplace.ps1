@@ -94,12 +94,14 @@ if (-not $env:MARKETPLACE_ADMIN_EMAIL -or -not $env:MARKETPLACE_ADMIN_PASSWORD) 
 $simulacao = [guid]::NewGuid().ToString('N').Substring(0, 10)
 $emailComprador = "comprador-$simulacao@example.test"
 $emailVendedor = "vendedor-$simulacao@example.test"
+$emailModerador = "administrador-$simulacao@example.test"
 $senhaComprador = [guid]::NewGuid().ToString('N')
 $senhaVendedor = [guid]::NewGuid().ToString('N')
+$senhaModerador = [guid]::NewGuid().ToString('N')
 $validade = [DateTime]::UtcNow.AddDays(30).ToString('yyyy-MM-ddTHH:mm:ssZ')
 
 Write-Host "Simulação $simulacao — contas e ofertas fictícias"
-$admin = Entrar $env:MARKETPLACE_ADMIN_EMAIL $env:MARKETPLACE_ADMIN_PASSWORD
+$adminInicial = Entrar $env:MARKETPLACE_ADMIN_EMAIL $env:MARKETPLACE_ADMIN_PASSWORD
 $null = Invocar-Api POST '/conta/cadastro/simples' 201 -Dados @{
     nome = 'Comprador de demonstração'; email = $emailComprador; senha = $senhaComprador
 }
@@ -120,6 +122,15 @@ $null = Invocar-Api PUT '/conta/senha' 204 -Token $comprador -Dados @{
     senhaAtual = $senhaComprador; novaSenha = $novaSenha
 }
 $comprador = Entrar $emailComprador $novaSenha
+$contaAdmin = Invocar-Api POST '/usuarios' 201 -Token $adminInicial -Dados @{
+    nome = 'Administrador de demonstração'; email = $emailModerador; senha = $senhaModerador
+    status = 'ATIVO'; papeis = @('ADMINISTRADOR')
+}
+$admin = Entrar $emailModerador $senhaModerador
+$null = Invocar-Api GET '/usuarios' 403 -Token $comprador
+$contas = @(Invocar-Api GET '/usuarios' 200 -Token $admin)
+Confirmar ($contaAdmin.id -in $contas.id -and $perfil.id -in $contas.id -and
+    $perfilComprador.id -in $contas.id) 'A listagem administrativa não encontrou as contas da demonstração.'
 
 Write-Host 'Publicação e vitrine'
 $jogo = Invocar-Api POST '/jogos' 201 -Token $admin -Dados @{
