@@ -1,0 +1,217 @@
+@startuml modelagem
+
+
+class Usuario {
+    - id: Long
+    - nome: String
+    - email: String
+    - apelido: String
+    - telefone: String
+    - senha: String
+    - dataCadastro: LocalDateTime
+}
+
+class Permissao {
+    - id: Long
+    - nome: String
+}
+
+enum Perfil {
+    ADMINISTRADOR
+    VENDEDOR
+    COMPRADOR
+}
+
+enum StatusUsuario {
+    ATIVO
+    INATIVO
+    SUSPENSO
+}
+
+abstract class Anuncio {
+    - id: Long
+    - titulo: String
+    - descricao: String
+    - preco: BigDecimal
+    - prazoDuracao: Date
+}
+
+class AnuncioServico {
+    - prazoExecucao: Integer
+}
+
+class AnuncioProdutoDigital {
+    - formaEntrega: String
+}
+
+enum TipoServico {
+    ELO_BOOST
+    FARM
+    COACHING
+    CARRY
+    OUTRO
+}
+
+enum TipoProdutoDigital {
+    CHAVE_JOGO
+    CONTA_JOGO
+    ITEM
+    PASSE_PREMIUM
+    MOEDA_VIRTUAL
+    DLC
+}
+
+enum StatusAnuncio {
+    ATIVO
+    INATIVO
+    SUSPENSO
+    EXCLUIDO
+}
+
+class Jogo {
+    - id: Long
+    - nome: String
+    - genero: String
+    - plataforma: String
+}
+
+class Categoria {
+    - id: Long
+    - nome: String
+}
+
+class RedeSocial {
+    - id: Long
+    - tag: String
+}
+
+enum TipoRedeSocial {
+    FACEBOOK
+    INSTAGRAM
+    TWITTER
+    TIKTOK
+    OUTRO
+}
+
+abstract class Publicidade {
+    - id: Long
+    - descricao: String
+}
+
+class Imagem {
+    - url: String
+}
+
+class Video {
+    - url: String
+}
+
+class ListaDesejos {
+    - id: Long
+    - dataCriacao: LocalDateTime
+}
+
+class Pedido {
+    - id: Long
+    - data: LocalDateTime
+    - valor: BigDecimal
+    - instrucoesEntrega: String
+}
+
+enum StatusPedido {
+    PENDENTE
+    PAGO
+    EM_ANDAMENTO
+    CONCLUIDO
+    CANCELADO
+}
+
+class ItemPedido {
+    - id: Long
+    - quantidade: int
+    - precoUnitario: BigDecimal
+    - nomeAnuncio: String
+}
+
+abstract class Pagamento {
+    - id: Long
+    - valor: BigDecimal
+    - referencia: String
+    - criadoEm: LocalDateTime
+    - confirmadoEm: LocalDateTime
+}
+
+class PagamentoPix
+class PagamentoBoleto
+class PagamentoCartaoCredito
+class PagamentoCartaoDebito
+
+enum StatusPagamento {
+    PENDENTE
+    APROVADO
+}
+
+class Avaliacao {
+    - id: Long
+    - nota: int
+    - comentario: String
+    - data: LocalDateTime
+}
+
+class Denuncia {
+    - id: Long
+    - motivo: String
+    - data: LocalDateTime
+}
+
+enum StatusDenuncia {
+    ABERTA
+    EM_ANALISE
+    RESOLVIDA
+    REJEITADA
+}
+
+' Generalizações
+Anuncio <|-- AnuncioServico
+Anuncio <|-- AnuncioProdutoDigital
+Publicidade <|-- Imagem
+Publicidade <|-- Video
+Pagamento <|-- PagamentoPix
+Pagamento <|-- PagamentoBoleto
+Pagamento <|-- PagamentoCartaoCredito
+Pagamento <|-- PagamentoCartaoDebito
+
+' Associações de domínio
+Usuario "0..*" -- "0..*" Permissao : possui
+Usuario "1" -- "0..*" Anuncio : publica
+Jogo "1" -- "0..*" Anuncio : identifica o jogo
+Categoria "1" -- "0..*" Anuncio : classifica a oferta
+Anuncio "1" -- "0..*" RedeSocial : contatos
+Anuncio "1" -- "0..*" Publicidade : mídias
+
+Usuario "1" -- "0..1" ListaDesejos : possui
+ListaDesejos "0..*" -- "0..*" Anuncio : contém
+
+Usuario "1" -- "0..*" Pedido : comprador
+Usuario "1" -- "0..*" Pedido : vendedor
+Pedido "1" *-- "1..*" ItemPedido : itens
+Pedido "1" *-- "1" Pagamento : pagamento
+ItemPedido "0..*" -- "1" Anuncio : anúncio
+Pedido "1" *-- "0..1" Avaliacao : recebe
+
+Usuario "1" -- "0..*" Denuncia : denunciante
+Usuario "1" -- "0..*" Denuncia : denunciado
+Pedido "0..1" -- "0..*" Denuncia : pedido relacionado
+
+' Uso de enumerações
+Usuario ..> Perfil : papéis
+Usuario ..> StatusUsuario : status
+Anuncio ..> StatusAnuncio : status
+AnuncioServico ..> TipoServico : tipo de serviço
+AnuncioProdutoDigital ..> TipoProdutoDigital : tipo de produto
+RedeSocial ..> TipoRedeSocial : tipo
+Pedido ..> StatusPedido : status
+Pagamento ..> StatusPagamento : status
+Denuncia ..> StatusDenuncia : status
+
+@enduml
