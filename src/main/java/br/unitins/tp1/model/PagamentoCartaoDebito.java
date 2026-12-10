@@ -8,7 +8,7 @@ import jakarta.persistence.Entity;
 
 @Entity
 @DiscriminatorValue(PagamentoCartaoDebito.METODO)
-public class PagamentoCartaoDebito extends Pagamento {
+public class PagamentoCartaoDebito extends PagamentoCartao {
 
     public static final String METODO = "CARTAO_DEBITO";
 
@@ -16,8 +16,7 @@ public class PagamentoCartaoDebito extends Pagamento {
     }
 
     public PagamentoCartaoDebito(BigDecimal valor, LocalDateTime criadoEm) {
-        super(valor, criadoEm);
-        aprovar(criadoEm);
+        super(valor, criadoEm, "4444", "MASTERCARD");
     }
 
     @Override

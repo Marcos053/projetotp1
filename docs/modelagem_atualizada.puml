@@ -136,14 +136,32 @@ class ItemPedido {
 abstract class Pagamento {
     - id: Long
     - valor: BigDecimal
-    - referencia: String
+    - referenciaSimulacao: String
     - criadoEm: LocalDateTime
     - confirmadoEm: LocalDateTime
 }
 
-class PagamentoPix
-class PagamentoBoleto
-class PagamentoCartaoCredito
+class PagamentoPix {
+    - txid: String
+    - pixCopiaECola: String
+    - expiraEm: LocalDateTime
+    - endToEndId: String
+}
+
+class PagamentoBoleto {
+    - linhaDigitavel: String
+    - vencimento: LocalDate
+}
+
+abstract class PagamentoCartao {
+    - ultimosQuatroDigitos: String
+    - bandeira: String
+}
+
+class PagamentoCartaoCredito {
+    - parcelas: Integer
+}
+
 class PagamentoCartaoDebito
 
 enum StatusPagamento {
@@ -178,8 +196,9 @@ Publicidade <|-- Imagem
 Publicidade <|-- Video
 Pagamento <|-- PagamentoPix
 Pagamento <|-- PagamentoBoleto
-Pagamento <|-- PagamentoCartaoCredito
-Pagamento <|-- PagamentoCartaoDebito
+Pagamento <|-- PagamentoCartao
+PagamentoCartao <|-- PagamentoCartaoCredito
+PagamentoCartao <|-- PagamentoCartaoDebito
 
 ' Associações de domínio
 Usuario "0..*" -- "0..*" Permissao : possui
@@ -190,7 +209,7 @@ Anuncio "1" -- "0..*" RedeSocial : contatos
 Anuncio "1" -- "0..*" Publicidade : mídias
 
 Usuario "1" -- "0..1" ListaDesejos : possui
-ListaDesejos "0..*" -- "0..*" Anuncio : contém
+ListaDesejos "0..*" o-- "0..*" Anuncio : contém
 
 Usuario "1" -- "0..*" Pedido : comprador
 Usuario "1" -- "0..*" Pedido : vendedor

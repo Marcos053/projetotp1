@@ -24,8 +24,8 @@ public abstract class Pagamento extends DefaultEntity {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal valor;
 
-    @Column(nullable = false, unique = true, length = 40)
-    private String referencia;
+    @Column(name = "referencia", nullable = false, unique = true, length = 40)
+    private String referenciaSimulacao;
 
     @Column(nullable = false)
     private LocalDateTime criadoEm;
@@ -39,7 +39,7 @@ public abstract class Pagamento extends DefaultEntity {
         this.valor = valor;
         this.criadoEm = criadoEm;
         this.status = StatusPagamento.PENDENTE;
-        this.referencia = "SIM-" + UUID.randomUUID();
+        this.referenciaSimulacao = "SIM-" + UUID.randomUUID();
     }
 
     public void aprovar(LocalDateTime data) {
@@ -59,8 +59,8 @@ public abstract class Pagamento extends DefaultEntity {
         return valor;
     }
 
-    public String getReferencia() {
-        return referencia;
+    public String getReferenciaSimulacao() {
+        return referenciaSimulacao;
     }
 
     public LocalDateTime getCriadoEm() {
