@@ -125,6 +125,42 @@ class FluxosCompradorPostgresTest {
         como(comprador).delete(LISTA + "/" + oferta).then().statusCode(204);
     }
 
+    @Test
+    void listaDeDesejosTemProprietarioExclusivoEExclusaoDependente() {
+        String admin = login(System.getenv("MARKETPLACE_ADMIN_EMAIL"), System.getenv("MARKETPLACE_ADMIN_PASSWORD"));
+        String email = emailAleatorio();
+        String senha = UUID.randomUUID().toString();
+        int donoId = json(Map.of("nome", "Dono da lista", "email", email, "senha", senha,
+                "status", "ATIVO", "papeis", List.of("COMPRADOR")))
+                .auth().oauth2(admin).post("/usuarios").then().statusCode(201).extract().path("id");
+        String dono = login(email, senha);
+        String outroComprador = cadastrar(false);
+        int oferta = publicar(cadastrar(true), "Oferta compartilhada", 20);
+        int listaId = json(Map.of("usuarioId", donoId)).auth().oauth2(admin)
+                .post("/listas-desejos").then().statusCode(201).extract().path("id");
+        String lista = "/listas-desejos/" + listaId;
+        json(Map.of("usuarioId", donoId)).auth().oauth2(admin)
+                .post("/listas-desejos").then().statusCode(400);
+        int outroId = json(Map.of("nome", "Outro dono", "email", emailAleatorio(), "senha", senha,
+                "status", "ATIVO", "papeis", List.of("COMPRADOR")))
+                .auth().oauth2(admin).post("/usuarios").then().statusCode(201).extract().path("id");
+        json(Map.of("usuarioId", outroId)).auth().oauth2(admin).put(lista).then().statusCode(400);
+        json(Map.of("usuarioId", donoId)).auth().oauth2(admin).put(lista)
+                .then().statusCode(200).body("usuarioId", is(donoId));
+
+        como(dono).put(LISTA + "/" + oferta).then().statusCode(204);
+        como(dono).delete(LISTA + "/" + oferta).then().statusCode(204);
+        como(admin).get(lista).then().statusCode(200).body("anunciosIds.size()", is(0));
+        como(dono).put(LISTA + "/" + oferta).then().statusCode(204);
+        como(outroComprador).put(LISTA + "/" + oferta).then().statusCode(204);
+
+        como(admin).delete("/usuarios/" + donoId).then().statusCode(204);
+        como(admin).get("/usuarios/" + donoId).then().statusCode(404);
+        como(admin).get(lista).then().statusCode(404);
+        given().get("/catalogo/anuncios/" + oferta).then().statusCode(200);
+        como(outroComprador).get(LISTA).then().statusCode(200).body("[0].id", is(oferta));
+    }
+
     @ParameterizedTest
     @CsvSource({"CARTAO_CREDITO,APROVADO,PAGO", "CARTAO_DEBITO,APROVADO,PAGO",
             "BOLETO,PENDENTE,PENDENTE", "PIX,PENDENTE,PENDENTE"})

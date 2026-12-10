@@ -52,10 +52,17 @@ public class ListaDesejosServiceImpl implements ListaDesejosService {
     @Transactional
     public ListaDesejos create(ListaDesejosDTO dto) {
 
-        Usuario usuario = entityManager.find(Usuario.class, dto.usuarioId());
+        if (dto == null || dto.usuarioId() == null) {
+            throw new BadRequestException("O usuário deve ser informado.");
+        }
+        Usuario usuario = entityManager.find(Usuario.class, dto.usuarioId(), LockModeType.PESSIMISTIC_WRITE);
 
         if (usuario == null) {
             throw new BadRequestException("Usuário não encontrado.");
+        }
+
+        if (repository.findByUsuario(usuario.getId()).isPresent()) {
+            throw new BadRequestException("O usuário já possui uma lista de desejos.");
         }
 
         return criarLista(usuario);
@@ -67,13 +74,10 @@ public class ListaDesejosServiceImpl implements ListaDesejosService {
 
         ListaDesejos listaDesejos = findById(id);
 
-        Usuario usuario = entityManager.find(Usuario.class, dto.usuarioId());
-
-        if (usuario == null) {
-            throw new BadRequestException("Usuário não encontrado.");
+        // A lista pertence à conta que a criou; não pode ser transferida.
+        if (dto == null || !listaDesejos.getUsuario().getId().equals(dto.usuarioId())) {
+            throw new BadRequestException("Não é permitido alterar o proprietário da lista de desejos.");
         }
-
-        listaDesejos.setUsuario(usuario);
 
         return listaDesejos;
     }

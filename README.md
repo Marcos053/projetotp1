@@ -75,6 +75,15 @@ omite os dados do corpo, os parâmetros de consulta e os cabeçalhos.
 
 ## Lista de desejos e pedidos
 
+Cada usuário possui zero ou uma lista de desejos, com proprietário obrigatório e
+intransferível. A lista é criada ao adicionar o primeiro anúncio (ou pelo CRUD
+administrativo). Remover o último anúncio não exclui a lista. Ao excluir a conta
+com sucesso, a lista é excluída na mesma transação, sem excluir os anúncios.
+O `POST /listas-desejos` administrativo rejeita listas duplicadas com `400`;
+o `PUT /listas-desejos/{id}` mantém a compatibilidade com o mesmo `usuarioId`,
+mas rejeita a transferência de propriedade com `400`. Outras referências à conta
+(por exemplo, pedidos) continuam sujeitas às restrições existentes.
+
 | Método e rota | Operação |
 | --- | --- |
 | `GET /conta/lista-desejos` | Consulta as ofertas disponíveis na sua lista. |

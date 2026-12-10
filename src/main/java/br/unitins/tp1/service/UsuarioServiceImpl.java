@@ -25,12 +25,15 @@ import br.unitins.tp1.exception.BusinessValidationException;
 import br.unitins.tp1.model.Perfil;
 import br.unitins.tp1.model.StatusUsuario;
 import br.unitins.tp1.model.Usuario;
+import br.unitins.tp1.repository.ListaDesejosRepository;
 import br.unitins.tp1.repository.UsuarioRepository;
 import io.quarkus.runtime.StartupEvent;
 import io.smallrye.jwt.build.Jwt;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Validator;
 import jakarta.ws.rs.BadRequestException;
@@ -45,6 +48,12 @@ public class UsuarioServiceImpl implements UsuarioService {
 
     @Inject
     UsuarioRepository repository;
+
+    @Inject
+    ListaDesejosRepository listasDesejos;
+
+    @Inject
+    EntityManager entityManager;
 
     @Inject
     Validator validator;
@@ -97,7 +106,16 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     @Transactional
     public void delete(Long id) {
-        repository.delete(findById(id));
+        Usuario usuario = entityManager.find(Usuario.class, id, LockModeType.PESSIMISTIC_WRITE);
+        if (usuario == null) {
+            throw new NotFoundException("Usuário não encontrado.");
+        }
+
+        // Composição: a lista é excluída antes da conta, na mesma transação.
+        // O ManyToMany não propaga a exclusão aos anúncios.
+        listasDesejos.findByUsuario(id).ifPresent(listasDesejos::delete);
+        listasDesejos.flush();
+        repository.delete(usuario);
     }
 
     @Override

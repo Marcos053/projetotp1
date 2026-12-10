@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.OneToOne;
 
@@ -14,7 +15,8 @@ public class ListaDesejos extends DefaultEntity {
 
     private LocalDateTime dataCriacao;
 
-    @OneToOne
+    @OneToOne(optional = false)
+    @JoinColumn(name = "usuario_id", nullable = false, unique = true, updatable = false)
     private Usuario usuario;
 
     @ManyToMany

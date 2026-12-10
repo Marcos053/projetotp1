@@ -208,7 +208,7 @@ Categoria "1" -- "0..*" Anuncio : classifica a oferta
 Anuncio "1" -- "0..*" RedeSocial : contatos
 Anuncio "1" -- "0..*" Publicidade : mídias
 
-Usuario "1" -- "0..1" ListaDesejos : possui
+Usuario "1" *-- "0..1" ListaDesejos : possui
 ListaDesejos "0..*" o-- "0..*" Anuncio : contém
 
 Usuario "1" -- "0..*" Pedido : comprador
