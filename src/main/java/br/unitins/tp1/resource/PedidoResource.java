@@ -2,6 +2,10 @@ package br.unitins.tp1.resource;
 
 import java.util.List;
 
+import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import br.unitins.tp1.dto.CompraDTO;
@@ -43,6 +47,8 @@ public class PedidoResource {
 
     @POST
     @RolesAllowed({ "COMPRADOR", "ADMINISTRADOR" })
+    @APIResponse(responseCode = "201", description = "Pedidos criados, com os dados do pagamento simulado.",
+            content = @Content(schema = @Schema(type = SchemaType.ARRAY, implementation = PedidoResponseDTO.class)))
     public Response comprar(@HeaderParam("Idempotency-Key") @Pattern(regexp = "[A-Za-z0-9._-]{1,64}") String chave,
             @NotNull @Valid CompraDTO dto) {
         return Response.status(Response.Status.CREATED)

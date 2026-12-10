@@ -3,6 +3,11 @@ package br.unitins.tp1.resource;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
+import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -69,13 +74,21 @@ class FluxosCompradorPostgresTest {
                 .body("[0].valor", is(60.0F))
                 .body("[0].itens[0].quantidade", is(2))
                 .body("[0].pagamento.status", is("PENDENTE"))
+                .body("[0].pagamento.detalhes.txid", matchesPattern("[0-9a-f]{32}"))
+                .body("[0].pagamento.detalhes.expiraEm", notNullValue())
+                .body("[0].pagamento.detalhes.endToEndId", nullValue())
                 .body("[1].pagamento.metodo", is("PIX"));
         int id = compra.extract().path("[0].id");
+        String txid = compra.extract().path("[0].pagamento.detalhes.txid");
+        String referencia = compra.extract().path("[0].pagamento.referencia");
+        compra.body("[0].pagamento.detalhes.pixCopiaECola", is("PIX-SIM-" + txid))
+                .body("[1].pagamento.detalhes.txid", not(is(txid)));
         String pedido = "/pedidos/" + id;
         String entrega = pedido + "/entrega";
 
         json(dadosCompra).header("Idempotency-Key", chave).auth().oauth2(comprador)
-                .post("/pedidos").then().statusCode(201).body("[0].id", is(id));
+                .post("/pedidos").then().statusCode(201).body("[0].id", is(id))
+                .body("[0].pagamento.detalhes.txid", is(txid));
         json(Map.of("metodoPagamento", "BOLETO", "itens", List.of(item(oferta, 1))))
                 .header("Idempotency-Key", chave).auth().oauth2(comprador)
                 .post("/pedidos").then().statusCode(409);
@@ -90,14 +103,17 @@ class FluxosCompradorPostgresTest {
         json(instrucoes).auth().oauth2(vendedor).put(entrega).then().statusCode(409);
         como(comprador).post(pedido + "/pagamento/confirmar").then().statusCode(403);
         como(admin).post(pedido + "/pagamento/confirmar").then().statusCode(200)
-                .body("status", is("PAGO")).body("pagamento.status", is("APROVADO"));
+                .body("status", is("PAGO")).body("pagamento.status", is("APROVADO"))
+                .body("pagamento.confirmadoEm", notNullValue())
+                .body("pagamento.detalhes.txid", is(txid))
+                .body("pagamento.detalhes.endToEndId", is("E2E-" + referencia));
         json(instrucoes).auth().oauth2(outroVendedor).put(entrega).then().statusCode(403);
         json(instrucoes).auth().oauth2(vendedor).put(entrega).then().statusCode(200)
                 .body("status", is("CONCLUIDO"));
         como(comprador).get(entrega).then().statusCode(200)
                 .body("instrucoes", is("Entre na sala combinada para a sessão."));
         como(admin).post(pedido + "/pagamento/confirmar").then().statusCode(200)
-                .body("status", is("CONCLUIDO"));
+                .body("status", is("CONCLUIDO")).body("pagamento.detalhes.endToEndId", is("E2E-" + referencia));
 
         json(dadosOferta("Outro título", 99)).auth().oauth2(vendedor).put("/anuncios/" + oferta)
                 .then().statusCode(200);
@@ -122,8 +138,19 @@ class FluxosCompradorPostgresTest {
                 .body("[0].pagamento.metodo", is(metodo))
                 .body("[0].pagamento.status", is(pagamento))
                 .body("[0].pagamento.simulado", is(true)).extract().path("[0].id");
-        como(comprador).get("/pedidos/" + id).then().statusCode(200)
+        var consulta = como(comprador).get("/pedidos/" + id).then().statusCode(200)
                 .body("pagamento.metodo", is(metodo)).body("pagamento.status", is(pagamento));
+        switch (metodo) {
+            case "PIX" -> consulta.body("pagamento.detalhes.pixCopiaECola", startsWith("PIX-SIM-"))
+                    .body("pagamento.detalhes.expiraEm", notNullValue());
+            case "BOLETO" -> consulta.body("pagamento.detalhes.linhaDigitavel", startsWith("BOLETO-SIM-"))
+                    .body("pagamento.detalhes.vencimento", notNullValue());
+            case "CARTAO_CREDITO" -> consulta.body("pagamento.detalhes.ultimosQuatroDigitos", is("4242"))
+                    .body("pagamento.detalhes.bandeira", is("VISA")).body("pagamento.detalhes.parcelas", is(1));
+            case "CARTAO_DEBITO" -> consulta.body("pagamento.detalhes.ultimosQuatroDigitos", is("4444"))
+                    .body("pagamento.detalhes.bandeira", is("MASTERCARD")).body("pagamento.detalhes.parcelas", nullValue());
+            default -> throw new IllegalArgumentException("Método de pagamento sem cenário de teste: " + metodo);
+        }
     }
 
     @Test
